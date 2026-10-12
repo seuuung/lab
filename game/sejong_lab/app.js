@@ -29,6 +29,27 @@
   function htmlEscape(s) {return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
   const keywords=new Set(['함수','만약','아니고','아니면','반복','각각','번','에서','인동안','동안','돌려주기','참','거짓','없음','그리고','또는','아니다','반복끝내기','다음반복','그만','계속']);
   const builtins=new Set(['출력','길이','글자열','문자열','숫자','실수','정수','절댓값','최댓값','최솟값','범위','합계','정렬','추가','삭제','무작위','입력','화면만들기','배경색','색상설정','원그리기','사각형그리기','선그리기','글자그리기','화면지우기','매프레임']);
+  const identifier='[가-힣ㄱ-ㅎㅏ-ㅣA-Za-z_][가-힣ㄱ-ㅎㅏ-ㅣA-Za-z_0-9]*';
+  const assignmentDeclaration=new RegExp('^\\s*('+identifier+')\\s*=(?!=)','u');
+  const functionDeclaration=new RegExp('^\\s*함수\\s+('+identifier+')\\s*\\(([^)]*)\\)\\s*:','u');
+  const iterationDeclaration=new RegExp('^\\s*반복\\s+('+identifier+')\\s+각각\\s+','u');
+  const validIdentifier=new RegExp('^'+identifier+'$','u');
+  function collectSymbols(text) {
+    const found=new Map();
+    for(const line of text.split('\n')) {
+      const fn=line.match(functionDeclaration);
+      if(fn) {
+        found.set(fn[1],'function');
+        for(const name of fn[2].split(',').map(value=>value.trim()))if(validIdentifier.test(name))found.set(name,'variable');
+      }
+      const iteration=line.match(iterationDeclaration);
+      if(iteration)found.set(iteration[1],'variable');
+      const assignment=line.match(assignmentDeclaration);
+      if(assignment&&!keywords.has(assignment[1]))found.set(assignment[1],'variable');
+    }
+    return found;
+  }
+  let symbols=new Map();
   function renderCodeLine(line) {
     const split=line.split(/("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|#.*$)/gu);
     return split.map(part=>{
@@ -40,7 +61,7 @@
       for(const match of part.matchAll(re)){
         const word=match[0],i=match.index;
         output+=htmlEscape(part.slice(last,i));
-        const cls=keywords.has(word)?'tok-keyword':builtins.has(word)?'tok-fn':/^\d/.test(word)?'tok-number':/[+\-*\/%=<>]/.test(word)?'tok-operator':null;
+        const cls=keywords.has(word)?'tok-keyword':builtins.has(word)?'tok-fn':symbols.get(word)==='function'?'tok-user-fn':symbols.get(word)==='variable'?'tok-variable':/^\d/.test(word)?'tok-number':/[+\-*\/%=<>]/.test(word)?'tok-operator':null;
         output+=cls?`<span class="${cls}">${htmlEscape(word)}</span>`:htmlEscape(word);
         last=i+word.length;
       }
@@ -50,6 +71,7 @@
   function renderEditor() {
     const text=source.value;
     const lines=text.split('\n');
+    symbols=collectSymbols(text);
     highlight.innerHTML=lines.map(renderCodeLine).join('\n')+(text.endsWith('\n')?'\u200b':'');
     gutter.textContent=lines.map((_,i)=>i+1).join('\n');
     $('#editor-lines').textContent=lines.length+'줄';
@@ -226,14 +248,28 @@
   const completions={출력:'값을 결과 창에 표시',입력:'실행 중 값을 받기',범위:'반복할 숫자 목록 만들기',길이:'문자열·목록·사전의 길이',합계:'숫자 목록 합하기',정렬:'목록 정렬',추가:'목록에 값 추가',삭제:'목록·사전에서 값 삭제',화면만들기:'그림판 크기 설정',배경색:'그림판 배경 채우기',원그리기:'원을 채워 그리기',사각형그리기:'사각형을 채워 그리기',선그리기:'선 그리기',글자그리기:'글자 그리기',매프레임:'함수를 프레임마다 호출',함수:'함수 선언',만약:'조건 분기',동안:'조건 반복',반복:'횟수·목록 반복',돌려주기:'함수의 값 반환'};
   let completionWord='';
   function hideCompletion(){completionWord='';$('#completion').classList.add('hidden');}
+  function inLiteralOrComment(line) {
+    let quote='',escaped=false;
+    for(const char of line) {
+      if(escaped){escaped=false;continue;}
+      if(quote){if(char==='\\')escaped=true;else if(char===quote)quote='';continue;}
+      if(char==='"'||char==="'")quote=char;
+      else if(char==='#')return true;
+    }
+    return !!quote;
+  }
   function updateCompletion(){
     const before=source.value.slice(0,source.selectionStart);
-    const match=before.match(/[가-힣]{1,}$/u);
-    if(!match||source.selectionStart!==source.selectionEnd){hideCompletion();return;}
-    const word=match[0],choices=Object.entries(completions).filter(([name])=>name.startsWith(word)&&name!==word).slice(0,5);
-    if(!choices.length){hideCompletion();return;}
+    const line=before.slice(before.lastIndexOf('\n')+1);
+    const match=line.match(/[가-힣ㄱ-ㅎㅏ-ㅣA-Za-z_][가-힣ㄱ-ㅎㅏ-ㅣA-Za-z_0-9]*$/u);
+    if(!match||source.selectionStart!==source.selectionEnd||inLiteralOrComment(line)){hideCompletion();return;}
+    const word=match[0];
+    const choices=[...symbols].map(([name,kind])=>[name,kind==='function'?'사용자 함수':'선언한 변수']);
+    choices.push(...Object.entries(completions));
+    const matches=[...new Map(choices).entries()].filter(([name])=>name.startsWith(word)&&name!==word).slice(0,5);
+    if(!matches.length){hideCompletion();return;}
     completionWord=word;
-    $('#completion').innerHTML=choices.map(([name,description])=>`<button type="button" role="option" data-completion="${name}"><b>${name}</b><span>${description}</span></button>`).join('');
+    $('#completion').innerHTML=matches.map(([name,description])=>`<button type="button" role="option" data-completion="${name}"><b>${name}</b><span>${description}</span></button>`).join('');
     $('#completion').classList.remove('hidden');
   }
   function acceptCompletion(name) {
