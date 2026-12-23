@@ -7,6 +7,8 @@ iOS 및 Android 크로스 플랫폼 애플리케이션으로 배포하기 위한
 
 ## 1. 프로젝트 개요
 
+현재 웹 버전의 기준은 [게임 화면](index.html), [보드 생성과 풀이 검증](board.js), [게임 로직](script.js), [화면 스타일](style.css)입니다. 4장의 Dart 모델과 9.3절 이후의 Flutter 프로젝트 구조·코드 예시는 모바일 이식 계획입니다. 웹 동작을 옮길 때는 [기능 명세 FT-06](../../docs/08_기능명세서/08-2_3D_퍼즐_및_탐험게임.md#ft-06)을 함께 참고합니다.
+
 기존 2D 평면 지뢰찾기의 룰을 **3차원 공간(N × N × N 큐브 형태)**으로 확장한 퍼즐 게임입니다.
 사용자는 입체적으로 배열된 큐브 블록을 회전시키고, 내부를 파고들며 숨겨진 지뢰를 찾아냅니다.
 
@@ -46,13 +48,13 @@ dependencies:
 ## 2. 게임 규칙 (Game Rules)
 
 1. **목표**: N × N × N 3차원 격자 공간 내 숨겨진 지뢰를 모두 피하고, 안전한 모든 블록을 파내면(Revealed) 승리합니다.
-2. **숫자의 의미**: 파낸 블록에 나타나는 숫자는 해당 블록을 감싸는 **인접 26개 공간(3×3×3 큐브 내 본인 제외)**에 숨겨진 지뢰의 총개수를 의미합니다.
-3. **첫 클릭 안전성**: 플레이어의 첫 번째 '파기' 동작은 무조건 안전합니다. 지뢰는 첫 터치 이후에 Fisher-Yates 셔플로 배치됩니다.
-   - 공간이 충분하면 첫 칸과 주변 칸을 함께 보호합니다. 지뢰를 모두 배치할 공간이 부족하면 첫 칸만 보호합니다.
+2. **숫자의 의미**: 파낸 블록에 나타나는 숫자는 해당 블록을 감싸는 **면·모서리·꼭짓점이 닿는 최대 26개 블록**에 숨겨진 지뢰의 총개수를 의미합니다.
+3. **첫 클릭 안전성**: 플레이어의 첫 번째 '파기' 동작은 무조건 안전합니다. 첫 파기 때 Fisher-Yates 방식으로 후보를 섞어 지뢰를 배치합니다. 그 전에 깃발을 꽂아도 배치가 확정되지 않습니다.
+   - 공간이 충분하면 첫 칸과 주변 칸을 함께 보호합니다. 공간이 부족하면 첫 칸만 보호하되, 안전 칸이 두 개뿐이면 두 번째 안전 칸을 첫 칸의 이웃으로 정합니다.
    - 웹 게임은 숫자와 남은 지뢰 수로 풀이를 검증합니다. 추론이 막히면 다른 배치를 시도하고, 필요하면 시작 시 안전 칸을 더 열거나 지뢰를 표시합니다.
 4. **패배 조건**: 지뢰가 숨어있는 블록을 '파기' 동작으로 열면 폭발과 함께 게임 오버.
 5. **승리 조건**: `(전체 블록 수 - 지뢰 수)`만큼의 안전 블록을 모두 열면 즉시 클리어. 남은 지뢰 위치에 자동으로 깃발이 꽂힙니다.
-6. **무제한 깃발**: 남은 지뢰 개수(0 이하)에 상관없이 깃발을 자유롭게 꽂고 뺄 수 있습니다 (음수값 표시 허용).
+6. **무제한 깃발**: 표시값은 전체 지뢰 수에서 자동·수동 깃발 수를 뺀 값입니다. 잘못 꽂은 깃발도 포함하므로 음수가 될 수 있습니다. 자동 깃발은 초록색, 직접 꽂은 깃발은 주황색 바탕입니다.
 7. **플레이 시간**: 첫 파기부터 분:초로 표시합니다. 메뉴와 도움말에서는 일시 정지하며 승패가 결정되면 결과창과 복기 화면에 최종 시간을 유지합니다. 새 게임은 00:00부터 시작합니다.
 8. **복기 모드 (Review)**: 게임 종료 후 실수한 부분과 지뢰 위치를 관찰할 수 있는 관전자 모드를 제공합니다.
 
@@ -65,46 +67,36 @@ dependencies:
 | 고급 | 7 × 7 × 7 | 50 | 343 |
 | 커스텀 | 3~20 | 1 ~ (N³-2) | 27 ~ 8,000 |
 
-커스텀 모드에서 **자동 지뢰 계산** 체크 시 `GameConfig.autoMineRatio`(기본 15%)를 적용합니다.
+**랜덤 모양**은 한 변이 7인 격자에서 십자가·도넛·피라미드·구 중 현재 모양을 제외하고 하나를 고릅니다. 비어 있는 좌표는 이웃과 승리 조건에서 제외합니다. 랜덤 모양과 커스텀 자동 계산은 실제 블록 수의 15%에서 소수점을 버려 지뢰 수를 정합니다(최소 1개).
 
 ---
 
 ## 3. 조작 모드 및 터치 인터랙션 (Interactions & Modes)
 
-3차원 공간 제어를 위해 하단 UI 패널에서 **한 번에 1개의 모드만** 선택하여 조작합니다.
+### 3.1. 네 가지 모드와 연쇄 버튼
 
-### 3.1. 5가지 조작 모드
-
-| 모드 | 아이콘 | 기능 | Widget 활성 상태 |
-|---|:---:|---|---|
-| **이동 (Pan)** | ✋ | 블록 터치 차단, 카메라 패닝/회전만 허용 | `isActive: mode == GameMode.pan` |
-| **파기 (Dig)** | ⛏️ | 블록을 열어 숫자 확인. 지뢰 시 패배. 빈 칸은 연쇄 오픈 | `isActive: mode == GameMode.dig` |
-| **깃발 (Flag)** | 🚩 | 지뢰 의심 블록에 마커 표시/해제 | `isActive: mode == GameMode.flag` |
-| **탐색 (Highlight)** | 🔍 | 숫자(클릭) → 주변 블록 투시, 안 풀린 블록(꾹 누르기) → 주변 숫자 표시 | `isActive: mode == GameMode.highlight` |
-| **연쇄 파기 (Chord)** | ⚡ | 숫자 주변에 해당 수만큼의 깃발이 있으면 나머지를 한꺼번에 열기 | `isActive: mode == GameMode.chord` |
-
-### 3.2. 터치 제스처 분리 (Touch Event Handling)
-
-모바일에서 "화면 회전(Drag)"과 "블록 터치(Tap)"의 충돌을 방지하기 위한 설계입니다.
-
-| 제스처 | 기준 | 동작 |
+| 버튼 | 키 | 동작 |
 |---|---|---|
-| **탭 (Tap)** | 이동 거리 < `GameConfig.dragThreshold` (8px) | 현재 모드에 따라 파기/깃발/탐색/연쇄 실행 |
-| **드래그 (Drag)** | 이동 거리 ≥ `GameConfig.dragThreshold` | Quaternion 기반 카메라 회전 또는 Pan 모드 시 평행이동 |
-| **꾹 누르기 (Long Press)** | `GameConfig.longPressDuration` (300ms) 이상 유지 | 파기/깃발/Pan 모드에서 숫자 주변 블록 임시 투시 |
-| **핀치 줌** | 2개 이상 터치 | 카메라 확대/축소, 블록 파기 판정 완전 차단 (`_isMultiTouch`) |
-| **우클릭 (PC)** | 마우스 버튼 2 | 모드에 관계없이 깃발 토글 |
+| ✋ 이동 | `1` | 드래그로 보드를 평행이동합니다. 탭으로 블록을 열지 않습니다. |
+| ⛏️ 파기 | `2` | 깃발이 없는 닫힌 블록을 엽니다. 지뢰가 없고 주변 숫자가 0이면 이웃도 열립니다. |
+| 🚩 깃발 | `3` | 닫힌 블록에 깃발을 꽂거나 뺍니다. |
+| 🔍 탐색 | `4` | 숫자를 탭해 이웃을 강조하거나 닫힌 블록을 길게 눌러 주변 숫자를 확인합니다. |
+| ⚡ 연쇄 | `5` | 선택한 숫자의 조건이 맞으면 즉시 연쇄 파기를 실행합니다. 직전 모드의 활성 표시는 유지됩니다. |
 
-### 3.3. 이벤트 처리 흐름
+탐색에서 선택한 숫자와 강조는 이동·파기·깃발로 전환해도 유지됩니다. 주변 블록이 열리면 해당 블록의 강조가 사라집니다. 복기에서는 이동과 탐색만 사용합니다.
 
-```
-onPointerDown → _mouseDown=true + 멀티터치 감지 + longPress 타이머 시작
-    ↓
-onPointerMove → [_mouseDown 시] Quaternion 회전 또는 Pan 이동
-           → 드래그 거리 체크 → 임계값 초과 시 타이머 취소 + 호버 효과(PC, 비드래그 시)
-    ↓
-onPointerUp → _mouseDown=false + 멀티터치/롱프레스/드래그 필터링 → handleInteraction() 호출
-```
+### 3.2. 마우스·터치·키보드
+
+- 누른 위치에서 8px를 초과해 움직이면 드래그로 처리합니다. 이동 모드에서는 평행이동하고 나머지 모드에서는 회전합니다. 방향키도 같은 방식으로 동작합니다.
+- 두 손가락 핀치, 마우스 휠, `+` 또는 `=` 키와 `-` 키로 확대·축소합니다. 🎯 중앙 정렬은 시점과 확대 비율을 초기화합니다.
+- 파기·깃발 모드에서 우클릭하면 깃발을 전환합니다. 0.3초 길게 누르기는 탐색 모드에서만 동작합니다.
+- 탐색에서 숫자가 겹치면 첫 번째 닫힌 블록 앞에 보이는 숫자들을 가까운 순으로 반복 선택합니다. 단일 숫자를 다시 탭하거나 빈 곳을 탭하면 선택이 풀립니다. `Esc`로도 해제할 수 있습니다.
+
+### 3.3. 연쇄 실행과 오입력 방지
+
+숫자를 선택하면 요약 바에 숫자, 깃발 수, 깃발 없는 닫힌 칸 수가 표시됩니다. `=`는 숫자와 깃발 수가 같다는 뜻이며 깃발의 위치까지 검증하지 않습니다. 실행 조건은 5.5절에 정리했습니다.
+
+첫 파기와 추가 시작 단서를 열 때는 입력 제한을 적용하지 않습니다. 이후 일반 파기나 연쇄 파기로 한 번에 두 칸 이상 열리면 500ms 동안 일반 파기 입력만 무시합니다. 이때도 깃발, 탐색, 연쇄 버튼은 사용할 수 있습니다.
 
 ---
 
@@ -120,7 +112,8 @@ class GameConfig {
   static const double spacing = 1.05;     // 블록 간 간격 (1.0=밀착, 1.05=약간 틈)
   static const double dragThreshold = 8;  // 드래그 판정 임계값 (px)
   static const int longPressDuration = 300; // 꾹 누르기 판정 시간 (ms)
-  static const double highlightScale = 1.4; // 숫자 강조 시 확대 배율
+  static const int misclickPreventionDuration = 500; // 일반 파기 제한 시간 (ms)
+  static const double highlightScale = 1.4; // 선택한 숫자의 스케일
   static const double autoMineRatio = 0.15; // 자동 지뢰 비율 (15%)
 }
 ```
@@ -137,15 +130,20 @@ class GameState with _$GameState {
     @Default(true) bool isFirstClick,           // 첫 클릭 여부 (지뢰 배치 트리거)
     @Default(GameStatus.menu) GameStatus status, // menu | playing | won | lost | review
     @Default(GameStatus.playing) GameStatus prevStatus, // 메뉴에서 돌아올 때 복구용
-    @Default(GameMode.dig) GameMode currentMode, // dig | flag | highlight | chord | pan
+    @Default(GameMode.dig) GameMode currentMode, // dig | flag | highlight | pan
     @Default(0) int minesLeft,                  // HUD 표시용 남은 지뢰 수
+    Cell? activeCell,                           // 요약 바에서 선택한 숫자
+    @Default('cube') String boardShape,
+    @Default(Duration.zero) Duration elapsed,   // 일시 정지 전까지 누적한 시간
+    Duration? startedAt,                        // 단조 시계 기준 측정 시작 시점
+    Duration? inputLockUntil,                   // 일반 파기 제한 종료 시점
     Cell? hoveredCell,                           // 현재 호버된 셀 (PC 전용)
     @Default([]) List<Cell> highlightedCells,   // 강조 모드에서 밝게 표시된 셀 목록
   }) = _GameState;
 }
 
 enum GameStatus { menu, playing, won, lost, review }
-enum GameMode { dig, flag, highlight, chord, pan }
+enum GameMode { dig, flag, highlight, pan } // 연쇄는 performChording으로 즉시 실행
 ```
 
 ### 4.3. Cell 데이터 구조
@@ -156,6 +154,7 @@ class Cell {
   final int y;                    // 3D 좌표 Y
   final int z;                    // 3D 좌표 Z
   three.Mesh? mesh;               // three_dart 3D 블록 객체
+  bool autoFlag;                  // 시작 단서로 표시한 깃발
   bool isMine;                    // 지뢰 여부
   int neighborMines;              // 주변 26칸의 지뢰 수 (0~26)
   CellState state;                // hidden | revealed | flagged
@@ -164,6 +163,7 @@ class Cell {
     required this.x,
     required this.y,
     required this.z,
+    this.autoFlag = false,
     this.isMine = false,
     this.neighborMines = 0,
     this.state = CellState.hidden,
@@ -187,8 +187,11 @@ generateBoard(cells, first, mineCount, getNeighbors):
   2. 나머지 칸을 Fisher-Yates 방식으로 섞어 지뢰를 배치하고 숫자를 계산
   3. 열린 숫자, 이웃 집합의 차이, 남은 지뢰 수로 안전 칸과 지뢰 추론
   4. 막히면 추가 시작 단서를 기록하고 풀이를 계속 진행
-  5. 시도한 배치 중 추가 단서가 가장 적은 배치를 사용
+  5. 추가 안전 칸과 자동 깃발 수의 합이 가장 적은 후보를 사용
+  6. 추가 단서가 없거나 후보 칸 수가 지뢰 수와 같으면 즉시 종료
 ```
+
+시도 횟수의 상한은 `min(24, ceil(3000 / 실제 블록 수))`입니다. 추론이 막히면 안전 칸을 시작 단서에 추가합니다. 추론이 막힌 상태에서 안전 칸이 하나만 남으면 플레이어가 직접 열도록 지뢰에 깃발을 표시합니다.
 
 ### 5.2. 연쇄 오픈 — BFS 큐 기반 (스택 오버플로우 방지)
 
@@ -236,13 +239,11 @@ List<Cell> getNeighbors(Cell cell) {
 
 ### 5.4. 승리 판정 — O(1) 카운터 기반
 
-`safeCellsRemaining` 카운터를 `revealCell()` 실행 시마다 감산하여, 0이 되는 순간 즉시 승리를 판정합니다.
-매 클릭마다 전체 셀을 순회할 필요 없으므로 성능이 극대화됩니다.
+안전한 블록을 새로 열 때마다 `safeCellsRemaining`을 1씩 줄입니다. 한 번의 연쇄 열기가 끝나면 이 값이 0인지 확인해 승리를 판정합니다.
 
 ### 5.5. 연쇄 파기 (Chording)
 
-숫자 N이 표시된 **이미 열린 셀** 주변에, 사용자가 꽂은 깃발의 수가 정확히 N과 같을 때 트리거됩니다.
-**나머지 hidden 블록을 모두 `revealCell()`로 자동 오픈**하며, 잘못된 깃발이 있었다면 지뢰를 밟아 패배합니다. 이는 전통적 지뢰찾기의 고급 편의 기능(Chording)을 완벽히 재현합니다.
+플레이 중 열린 숫자를 선택하고, **주변 깃발 수가 그 숫자와 같고 깃발 없는 닫힌 칸이 하나 이상** 남아 있어야 합니다. 자동 깃발도 셉니다. 연쇄 버튼이나 요약 바를 누르거나 `5` 키를 누르면 해당 칸들을 엽니다. 잘못 꽂은 깃발 때문에 지뢰가 열리면 즉시 패배합니다. 연쇄 후 열 수 있는 이웃이 없으면 선택과 요약 바를 정리합니다.
 
 ---
 
@@ -338,107 +339,45 @@ class MaterialPair {
 ```
 
 - `userData['cell']` 속성으로 Sprite ↔ Cell 양방향 추적
-- 강조 모드에서 선택 시 `GameConfig.highlightScale` (1.4배)로 확대
+- 기본 스케일은 0.85입니다. 선택한 숫자는 1.4로 키우고 나머지 숫자는 불투명도 0.24로 낮춥니다. 투명 여백이 뒤쪽 숫자를 가리지 않도록 `SpriteMaterial.depthWrite`를 끕니다.
 
 ### 6.6. 커스텀 카메라 제어 시스템 (Quaternion 기반)
 
-기존 `OrbitControls` 라이브러리를 **완전히 제거**하고, 순수 Quaternion 기반 커스텀 카메라 제어 시스템을 구현했습니다.
+웹은 `OrbitControls` 스크립트를 CDN에서 불러오지만 인스턴스를 생성하지 않습니다. [카메라 구현](script.js)은 Three.js의 Quaternion과 벡터 연산을 사용합니다.
 
-#### 6.6.1. 시스템 아키텍처
-
-| 구성 요소 | 설명 |
-|---|---|
-| **`CameraState`** | 카메라 상태 관리 (`target`, `distance`, `deltaTheta/Phi`, `dampingFactor`, `minDistance`, `maxDistance`) |
-| **`applyCameraRotation(deltaTheta, deltaPhi)`** | 핵심 회전 함수 — 월드 Y축(좌우) + 로컬 Right축(상하) 기준 Quaternion 회전 |
-| **`resetCamera(center, distance)`** | 카메라 초기화 — 대각선 위쪽에서 타겟을 내려다보는 시점 |
-
-#### 6.6.2. OrbitControls 대비 개선점
-
-| 특성 | OrbitControls (이전) | 커스텀 Quaternion (현재) |
-|---|---|---|
-| **극점(Pole) 제한** | `phi`가 0~π로 클랭핑되어 상하 180도 제한 | ❌ 제한 없음, 완전한 360도 회전 |
-| **짐벌 락** | 극점 근처에서 좌우 회전 축소/정지 | ❌ 발생하지 않음 |
-| **뒤집힘 시 좌우 반전** | 미지원 | ✅ `camera.up.y` 부호로 자동 보정 |
-| **좌표 변환 충돌** | Spherical ↔ Quaternion 혼합 시 끊김 발생 | ❌ 순수 offset 벡터로 통일 |
-| **조작 반응성** | 관성 적용으로 정밀 조작 어려움 | 관성(Damping) 100% 제거, 1:1 즉각적이고 정밀한 이동 및 회전 보장 |
-
-#### 6.6.3. 이벤트 처리 흐름
-
-```
-[GestureDetector onPanUpdate + _mouseDown]
-  ├─ Pan 모드: camera.matrix의 Right/Up 벡터 기반 평행이동
-  └─ 그 외: applyCameraRotation(deltaTheta, deltaPhi)
-       ├─ 좌우: 월드 Y축 기준 Quaternion 회전 (뒤집힌 경우 방향 반전)
-       └─ 상하: camera.up × offset = Right축 기준 Quaternion 회전
-
-[렌더 루프 (Timer / Ticker)]
-  └─ 카메라 타겟 센터 포지션을 Grid 내부 범위로 부드럽게 유지 제한(clamp)
-
-[확대/축소 (ScaleGestureDetector 핀치 줌)]
-  └─ offset 벡터 길이를 비율(×1.1 / ×0.9 또는 터치 간격 비율) 조절 → 20x20x20 등 대형 큐브 플레이를 위해 블록이나 숫자 아이콘에 카메라가 걸리지 않도록 100% 관통 허용
-```
-
-#### 6.6.4. 카메라 이탈 방지 (Clamping)
-
-렌더 루프(`Ticker`) 내에서 `CameraState.target` 좌표를 동적으로 제한합니다:
-- 허용 범위: `[-gridSize*1.5, (gridSize-1)*spacing + gridSize*1.5]`
-- `clampDouble()`을 사용한 x, y, z 축 개별 제한
+- `applyCameraRotation()`은 월드 Y축과 카메라의 오른쪽 축을 기준으로 회전합니다. 카메라가 뒤집히면 `camera.up.y` 부호로 좌우 방향을 보정합니다.
+- `applyCameraPan()`은 카메라의 오른쪽·위쪽 벡터를 따라 시점을 옮깁니다. 렌더 루프는 중심점의 각 좌표를 `[-1.5N, (N-1) × spacing + 1.5N]` 범위로 제한합니다.
+- `fitBoard()`는 화면에서 정보 패널과 조작 영역을 제외해 초기 거리 D를 계산합니다. 시작, 중앙 정렬, 화면 크기 변경 시 보드를 다시 맞춥니다.
+- 확대·축소 거리는 최소 `0.8N`, 최대 `max(3.5N, 1.25D)`입니다. N은 격자 한 변의 길이입니다.
 
 ---
 
 ## 7. UI/UX 설계 (Interface Design)
 
-### 7.1. 레이아웃 구조
+### 7.1. 웹 화면 구성
 
-```
-┌──────────────────────────────────┐
-│  HUD 상단 (GlassPanel)           │  ← 남은 지뢰, 시간, 격자 크기
-│  [남은: 15] [00:00] [5×5×5]     │     + 중앙 정렬 / 메뉴 버튼
-├──────────────────────────────────┤
-│                                  │
-│      three_dart 3D 렌더링        │  ← IgnorePointer (UI 레이어)
-│        (전체 화면 렌더링)          │     3D 블록 상호작용 영역
-│                                  │
-├──────────────────────────────────┤
-│  모드 버튼 (GlassPanel)          │  ← ✋ ⛏️ 🚩 🔍 ⚡
-│  ┌──┬──┬──┬──┬──┐               │
-│  │이동│파기│깃발│탐색│연쇄│               │
-│  └──┴──┴──┴──┴──┘               │
-│  조작 가이드 (하단 텍스트)        │
-└──────────────────────────────────┘
-```
+| 영역 | 표시 내용과 동작 |
+|---|---|
+| 상단 | 남은 지뢰 수, 분·초 타이머, 격자 크기 또는 모양과 블록 수, 중앙 정렬, 메뉴 |
+| 중앙 | Three.js 보드와 숫자. 탐색 선택에 따라 이웃 블록을 강조합니다. |
+| 선택 요약 바 | 숫자, `=` 또는 `≠`, 깃발 수, 깃발 없는 닫힌 칸 수. 연쇄 가능 시 눌러 실행합니다. |
+| 조작 영역 | 이동·파기·깃발·탐색 모드와 연쇄 버튼, 현재 조작 안내 또는 시작 단서 안내 |
 
-### 7.2. Glassmorphism 디자인 시스템
+### 7.2. 시각적 구분
 
-- **배경**: `RadialGradient(colors: [Color(0xFF1e293b), Color(0xFF0f172a)])`
-- **유리 패널**: `ClipRRect` + `BackdropFilter(filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12))` + `Container(color: Color(0xB31e293b), border: Border.all(color: Colors.white.withOpacity(0.1)))`
-- **그림자**: `BoxShadow(offset: Offset(0, 8), blurRadius: 32, color: Colors.black.withOpacity(0.5))`
-- **외부 CDN 의존 없음**: 오프라인 환경에서도 완벽 렌더링
+[화면 스타일](style.css)은 어두운 배경 위에 반투명 패널을 표시합니다. 활성 모드는 이동 시 청록색, 파기 시 파란색, 깃발 시 노란색, 탐색 시 보라색입니다. 연쇄가 가능하면 주황색 버튼과 초록색 요약 바로 표시합니다.
 
-### 7.3. 반응형 디자인 (Responsive)
+### 7.3. 반응형 배치
 
-`MediaQuery.of(context).size.width`와 `LayoutBuilder`를 활용한 반응형 대응:
-- 메뉴 패딩 축소 (`width < 640` 시 32 → 24)
-- UI 레이어 패딩 축소 (16 → 8)
-- 모드 버튼 크기/폰트 축소 (5개가 한 줄에 들어가도록 `Flexible` / `Expanded` 활용)
-- 가이드 폰트 축소
+기본 배치는 하단에 요약 바, 버튼 행, 안내문을 둡니다. 너비 640px 이하 또는 높이 540px 이하에서는 여백과 글자 크기를 줄입니다. 가로 화면에서 높이가 540px 이하이면 왼쪽에 상태와 메뉴, 오른쪽에 세로 버튼 열, 상단 중앙에 요약 바를 둡니다.
 
-### 7.4. 토스트 모달 (승리/패배)
+### 7.4. 결과와 복기
 
-| 상태 | 스타일 | 메시지 |
-|---|---|---|
-| 승리 | `ToastType.won` (초록 상단 보더 + 글로우) | "승리! 🎉" |
-| 패배 | `ToastType.lost` (빨강 상단 보더 + 글로우) | "게임 오버! 💥" |
+승리하면 초록색 결과창에 클리어 시간, 패배하면 빨간색 결과창에 플레이 시간을 표시합니다. **복기**는 최종 시간과 지뢰 위치를 유지한 채 보드를 살펴보는 기능입니다. **메뉴로**를 누르면 시작 메뉴가 열립니다.
 
-모달 내 버튼: **👀 복기** (리뷰 모드 진입) / **⚙️ 메뉴로** (시작 메뉴로 이동)
-Flutter `AnimatedContainer` 및 `SlideTransition`으로 모달 등장 애니메이션 구현.
+### 7.5. 시작 메뉴
 
-### 7.5. 시작 메뉴 구성
-
-1. **돌아가기 버튼**: 진행 중인 게임이 있을 때만 표시 (`Visibility` 위젯)
-2. **난이도 프리셋**: 초급/중급/고급 (`DifficultyButton` 위젯)
-3. **게임 설명 (가이드)**: 별도 오버레이로 규칙 및 조작법 상세 설명 (`showModalBottomSheet` 또는 `Navigator.push`)
-4. **커스텀 설정**: `Slider`(3~20) + 지뢰 수(자동/수동) + 총 블록 수 표시 + 유효성 검증
+진행 중인 게임이 있을 때만 **이어서 플레이**가 나타납니다. 초급·중급·고급, 랜덤 모양, 접이식 커스텀 설정에서 새 게임을 시작할 수 있습니다. **게임 방법**에서는 일곱 개의 접이식 항목으로 규칙과 조작을 안내합니다. **실험실 홈**은 메인 페이지로 연결됩니다.
 
 ---
 
@@ -484,22 +423,22 @@ Flutter `AnimatedContainer` 및 `SlideTransition`으로 모달 등장 애니메�
 ### 9.1. 현재 파일 구조
 
 ```
-games/3D_ minesweeper/
-├── index.html       (178줄) — HTML 구조, UI 레이아웃, 외부 스크립트 로드
-├── style.css        (581줄) — Glassmorphism 디자인 시스템, 반응형, 모드 버튼 스타일
-├── script.js        (~1173줄) — 게임 엔진 전체 (설정, 렌더링, 로직, UI, 이벤트, 커스텀 카메라)
-└── DESIGN_DOC.md    — 본 문서
+game/3D_ minesweeper/
+├── index.html       화면 구조, 게임 방법, 스크립트 로드 순서
+├── style.css        화면 배치, 강조 색상, 반응형 스타일
+├── board.js         지뢰 배치, 논리 풀이 검증, 추가 시작 단서 결정
+├── script.js        보드 모양, 게임 진행, 타이머, 입력과 렌더링
+└── DESIGN_DOC.md    웹 동작과 Flutter 이식 설계
 ```
 
-### 9.2. 웹 프로토타입 외부 CDN 의존성
+[게임 화면](index.html)은 [보드 생성 모듈](board.js)을 [게임 로직](script.js)보다 먼저 불러옵니다. [보드 생성 검사](../../tests/minesweeper_generation.test.js)와 [조작 검사](../../tests/minesweeper_controls.test.js)에서 주요 규칙을 검증합니다.
 
-| 라이브러리 | URL | 상태 |
-|---|---|---|
-| Three.js r128 | `cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js` | ✅ 사용 중 |
-| ~~OrbitControls~~ | ~~`cdn.jsdelivr.net/.../OrbitControls.js`~~ | ❌ **제거됨** — 커스텀 Quaternion 시스템으로 대체 |
+### 9.2. 웹의 3D 관련 CDN 의존성
 
-> ⚠️ OrbitControls CDN 스크립트는 index.html에 아직 로드 태그가 남아있으나, script.js에서 참조하지 않으므로 실제로 사용되지 않습니다. 추후 정리 시 제거 권장.
-> Flutter에서는 모든 CDN 의존성을 pub.dev 패키지로 대체하여 오프라인 동작을 보장합니다.
+| 라이브러리 | 로드와 사용 여부 |
+|---|---|
+| Three.js r128 | cdnjs에서 로드하며 렌더링과 카메라 연산에 사용합니다. |
+| OrbitControls r128 | jsDelivr에서 로드하지만 현재 카메라 조작에는 사용하지 않습니다. |
 
 ### 9.3. Flutter 프로젝트 구조 (마이그레이션 대상)
 
@@ -519,7 +458,7 @@ minesweeper_3d/
 │   │       ├── providers/            # Riverpod 상태 관리
 │   │       │   └── game_provider.dart # GameNotifier (StateNotifier)
 │   │       ├── logic/                # 순수 게임 로직 함수
-│   │       │   ├── mine_placer.dart  # placeMines (Fisher-Yates)
+│   │       │   ├── mine_placer.dart  # 지뢰 배치와 논리 풀이 검증
 │   │       │   ├── cell_revealer.dart # revealCell (BFS 연쇄 오픈)
 │   │       │   ├── chording.dart     # performChording (연쇄 파기)
 │   │       │   └── neighbor_utils.dart # getCell, getNeighbors 유틸
@@ -691,8 +630,8 @@ class BlockBuilder {
    - `DOMContentLoaded` 버그 수정, Tailwind CSS 제거 → Vanilla CSS
    - Material Registry 패턴, 텍스처 통합, 강조 로직 공통화
    - O(1) 역참조, 배열 재생성 제거, 매직 넘버 상수화
-   - **OrbitControls 완전 제거 → 순수 Quaternion 기반 커스텀 카메라 시스템 구현**
-   - 360도 무제한 자유 회전, 1:1 직접 조작 보장(관성 완전 제거), 모바일 핀치 줌 지원 및 무제한 투과 줌 인 구현.
+   - Quaternion 기반 카메라 구현. OrbitControls 로드 태그는 남아 있습니다.
+   - 보드 회전, 이동, 거리 제한이 있는 핀치 줌과 화면 크기별 자동 정렬 지원
 
 2. **Phase 2: Flutter 프로젝트 초기화** 🔄 진행 예정
    - `flutter create` → Dart 프로젝트 생성
