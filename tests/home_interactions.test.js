@@ -46,8 +46,8 @@ function makeHome({ hash = '', reduced = false } = {}) {
     return card;
   });
   const buttons = [...html.matchAll(/class="tab-btn[^"]*" data-filter="([^"]+)"/g)].map(m => new Element({ filter: m[1] }));
-  const grids = [...html.matchAll(/<div class="project-grid /g)].map(() => new Element());
-  const groups = [...html.matchAll(/<div class="project-group" data-group="([^"]+)"/g)].map(m => new Element({ group: m[1] }));
+  const grids = [...html.matchAll(/<ul class="project-grid /g)].map(() => new Element());
+  const groups = [...html.matchAll(/<section class="project-group" data-group="([^"]+)"/g)].map(m => new Element({ group: m[1] }));
   const github = new Element();
   document.querySelectorAll = selector => ({ '.tab-btn': buttons, '.project-item': items, '.project-card': cards, '.project-grid': grids, '.project-group': groups, 'a[href*="github.com"]': [github] }[selector] || []);
   document.getElementById = id => ids[id];
@@ -81,7 +81,10 @@ test('game cards use generated artwork while app cards keep store artwork with l
   const gameImages = [...html.matchAll(/<article class="project-item" data-category="game"[\s\S]*?<img class="project-thumbnail game-thumbnail" src="([^"]+)"/g)].map(match => match[1]);
   const appImages = [...html.matchAll(/<article class="project-item" data-category="app"[\s\S]*?<img class="project-thumbnail app-thumbnail" src="([^"]+)" data-fallback="([^"]+)"/g)];
   assert.equal(gameImages.length, 10);
-  assert.ok(gameImages.every(src => /-art\.(png|svg)$/.test(src) && fs.existsSync(path.join(base, src))));
+  assert.ok(gameImages.every(src => /-art\.(webp|svg)$/.test(src) && fs.existsSync(path.join(base, src))));
+  const avifSources = [...html.matchAll(/<source type="image\/avif" srcset="([^"]+)"/g)];
+  assert.equal(avifSources.length, 9);
+  assert.ok(avifSources.every(([, srcset]) => srcset.split(',').every(part => fs.existsSync(path.join(base, part.trim().split(' ')[0])))));
   assert.equal(appImages.length, 3);
   assert.ok(appImages.every(([, src, fallback]) => src.startsWith('https://play-lh.googleusercontent.com/') && /^assets\/thumbnails\/.+\.(png|jpg)$/.test(fallback)));
   assert.match(html, /href="game\/sejong_lab\/index\.html"[\s\S]*?src="assets\/thumbnails\/sejong-lab-art\.svg"/);
@@ -89,7 +92,7 @@ test('game cards use generated artwork while app cards keep store artwork with l
 });
 
 test('project names retain their source language instead of forced Korean translations', () => {
-  const names = Object.fromEntries([...html.matchAll(/<a class="project-card"[^>]*href="([^"]+)"[\s\S]*?<h3>([^<]+)<\/h3>/g)].map(m => [m[1], m[2]]));
+  const names = Object.fromEntries([...html.matchAll(/<a class="project-card"[^>]*href="([^"]+)"[\s\S]*?<h4[^>]*>([^<]+)<\/h4>/g)].map(m => [m[1], m[2]]));
   assert.equal(names['game/Magnetic_Orbit/index.html'], 'Magnetic Orbit');
   assert.equal(names['game/hacking/index.html'], 'Linux Hacker CTF');
   assert.equal(names['game/shadow_puzzle/index.html'], 'Shadow Puzzle');
@@ -105,7 +108,7 @@ test('project names retain their source language instead of forced Korean transl
 test('decorative slogans and redundant project instructions are removed', () => {
   assert.doesNotMatch(html, /호기심을 가지고 놀다|호기심의 결과물|손끝으로 시작되는 세계|브라우저에서 바로 플레이|정해진 답 없이|계속 만드는 중/);
   assert.doesNotMatch(html, /class="(?:hero-bottom|collection-end|sculpture-index|art-topline)"/);
-  assert.match(html, /id="projects-title">프로젝트<\/h2>/);
+  assert.match(html, /id="projects-title"[^>]*>프로젝트<\/h2>/);
 });
 
 test('category filters show exactly the right projects and accessible pressed state', () => {
@@ -135,6 +138,8 @@ test('deep links and hash navigation restore filters; section anchors do not cle
   assert.equal(env.items.filter(item => !item.hidden).length, 10);
   env.context.location.hash = '#about'; env.window.fire('hashchange');
   assert.equal(env.items.filter(item => !item.hidden).length, 10);
+  env.context.location.hash = '#top'; env.window.fire('hashchange');
+  assert.equal(env.items.filter(item => !item.hidden).length, 10);
   env.context.location.hash = ''; env.window.fire('hashchange');
   assert.equal(env.items.filter(item => !item.hidden).length, 14);
 });
@@ -149,16 +154,18 @@ test('unknown or inherited category hashes leave the full list usable', () => {
 test('sound toggle works without an AudioContext implementation and never blocks links', () => {
   const env = makeHome();
   env.ids['sfx-toggle-btn'].fire('click');
-  assert.equal(env.ids['sfx-label'].textContent, '소리 켬');
+  assert.equal(env.ids['sfx-label'].textContent, '켬');
   assert.equal(env.ids['sfx-toggle-btn'].attrs['aria-pressed'], 'true');
   env.cards[0].fire('click');
   env.ids['sfx-toggle-btn'].fire('click');
-  assert.equal(env.ids['sfx-label'].textContent, '소리 끔');
+  assert.equal(env.ids['sfx-label'].textContent, '끔');
+  assert.equal(env.ids['sfx-toggle-btn'].attrs['aria-pressed'], 'false');
 });
 
 test('motion starts paused for reduced-motion users and updates with preference changes', () => {
   const env = makeHome({ reduced: true });
   assert.equal(env.root.dataset.motion, 'paused');
+  assert.equal(env.ids['motion-toggle'].attrs['aria-pressed'], undefined);
   env.ids['motion-toggle'].fire('click');
   assert.equal(env.root.dataset.motion, 'running');
   env.media.matches = true; env.media.fire('change');
@@ -200,7 +207,7 @@ function makeTree(reduced = true) {
 }
 
 test('3D citrus tree keeps a vector fallback with reachable fruit', () => {
-  assert.match(html, /<script defer src="https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/three\.js\/r128\/three\.min\.js"><\/script>/);
+  assert.match(html, /<script defer src="https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/three\.js\/r128\/three\.min\.js" integrity="sha512-[^"]+" crossorigin="anonymous" referrerpolicy="no-referrer"><\/script>/);
   assert.match(html, /<script defer src="tree3d\.js"><\/script>/);
   assert.ok(fs.existsSync(path.join(base, 'tree3d.js')));
   assert.match(html, /id="citrus-tree"[\s\S]*id="tree-crown"/);
@@ -226,6 +233,11 @@ test('clicking or keyboard activating a fruit harvests it once', () => {
   assert.equal(tree.ids['fallen-fruit'].children.length, 1);
   tree.fruitLayer().children[0].fire('keydown', { key: 'Enter', preventDefault() {} });
   assert.equal(tree.ids['fruit-count'].textContent, '02');
+  const spaceFruit = tree.fruitLayer().children[0];
+  spaceFruit.fire('keydown', { key: ' ', preventDefault() {} });
+  assert.equal(tree.ids['fruit-count'].textContent, '02');
+  spaceFruit.fire('keyup', { key: ' ', preventDefault() {} });
+  assert.equal(tree.ids['fruit-count'].textContent, '03');
 });
 
 test('dragging releases fruit; undo restores the complete tree', () => {

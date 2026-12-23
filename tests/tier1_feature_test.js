@@ -138,7 +138,7 @@ function runTier1Tests() {
     // ----------------------------------------------------
     console.log('[Tier 1] F4: 14개 프로젝트 쇼케이스 카드 전수 존재성 검증...');
     const REQUIRED_PROJECTS = [
-        { id: 'selpick', name: 'SelPick', check: (h) => h.includes('id=com.selpick.app&amp;pcampaignid=web_share') && h.includes('<h3>SelPick</h3>') },
+        { id: 'selpick', name: 'SelPick', check: (h) => h.includes('id=com.selpick.app&amp;pcampaignid=web_share') && /<h4[^>]*>SelPick<\/h4>/.test(h) },
         { id: 'onsic', name: '온식 (OnSic)', check: (h) => h.includes('com.onsic.app') || h.includes('온식') },
         { id: 'spatial_mine', name: 'Spatial Mine', check: (h) => h.includes('spatialmine.app') || h.includes('Spatial Mine') },
         { id: 'slime_jump', name: '슬라임 점프', check: (h) => h.includes('game/slime_jump') },
@@ -150,7 +150,7 @@ function runTier1Tests() {
         { id: 'sign_up_hell', name: '지옥의 회원가입', check: (h) => h.includes('game/sign_up_for_hell') },
         { id: 'choi_circle', name: '최원형', check: (h) => h.includes('game/choi_circle') },
         { id: 'robot', name: '로봇 인증', check: (h) => h.includes('game/robot') },
-        { id: 'sejong_lab', name: '세종 개발실', check: (h) => h.includes('game/sejong_lab/index.html') && h.includes('<h3>세종 개발실</h3>') }
+        { id: 'sejong_lab', name: '세종 개발실', check: (h) => h.includes('game/sejong_lab/index.html') && /<h4[^>]*>세종 개발실<\/h4>/.test(h) }
     ];
 
     REQUIRED_PROJECTS.forEach((proj, idx) => {

@@ -33,7 +33,7 @@ function runTier3Tests() {
     console.log('[Tier 3] Matrix 1: 탭 필터 × 카테고리 필터링 조합...');
 
     // 14개 카드 정의
-    const sampleCards = [...indexHtml.matchAll(/<article class="project-item" data-category="([^"]+)"[\s\S]*?<h3>([^<]+)<\/h3>/g)]
+    const sampleCards = [...indexHtml.matchAll(/<article class="project-item" data-category="([^"]+)"[\s\S]*?<h4[^>]*>([^<]+)<\/h4>/g)]
         .map(match => ({ category: match[1], name: match[2] }));
 
     // 필터링 시뮬레이션 함수

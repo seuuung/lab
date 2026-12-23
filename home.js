@@ -47,17 +47,24 @@
   soundButton.addEventListener('click', () => {
     soundEnabled = !soundEnabled;
     soundButton.setAttribute('aria-pressed', String(soundEnabled));
-    soundButton.setAttribute('aria-label', soundEnabled ? '소리 끄기' : '소리 켜기');
-    document.getElementById('sfx-label').textContent = soundEnabled ? '소리 켬' : '소리 끔';
+    const sfxLabel = document.getElementById('sfx-label');
+    if (sfxLabel) sfxLabel.textContent = soundEnabled ? '켬' : '끔';
     pulse(650);
   });
 
   function updateMotion() {
     root.classList.toggle('motion-paused', motionPaused);
     root.dataset.motion = motionPaused ? 'paused' : 'running';
-    motionButton.setAttribute('aria-pressed', String(motionPaused));
-    motionButton.setAttribute('aria-label', motionPaused ? '모션 재생하기' : '모션 멈추기');
-    motionButton.innerHTML = motionPaused ? '모션 재생하기 <span aria-hidden="true">▷</span>' : '모션 멈추기 <span aria-hidden="true">Ⅱ</span>';
+    const labelText = motionPaused ? '모션 재생하기' : '모션 멈추기';
+    const iconText = motionPaused ? '▷' : 'Ⅱ';
+    const motionLabel = motionButton.querySelector?.('.motion-label');
+    const motionIcon = motionButton.querySelector?.('.motion-icon');
+    if (motionLabel && motionIcon) {
+      motionLabel.textContent = labelText;
+      motionIcon.textContent = iconText;
+    } else {
+      motionButton.textContent = labelText;
+    }
     if (motionPaused) items.forEach(item => animations.get(item)?.cancel());
     window.dispatchEvent(new Event('lab:motion'));
   }
@@ -84,8 +91,11 @@
     let visible = 0;
     items.forEach(item => {
       animations.get(item)?.cancel();
-      item.hidden = category !== 'all' && item.dataset.category !== category;
-      if (!item.hidden) {
+      const hidden = category !== 'all' && item.dataset.category !== category;
+      item.hidden = hidden;
+      const slot = item.closest?.('.project-slot');
+      if (slot) slot.hidden = hidden;
+      if (!hidden) {
         if (animate) animateItem(item, Math.min(visible, 5) * 45);
         visible++;
       }
@@ -110,7 +120,7 @@
     history.replaceState(null, '', `#${category}`);
   }));
   function readHash() {
-    // Preserve saved links to the former experiment category.
+    // Preserve saved links to the former experiment category; ignore section/top anchors.
     const hash = location.hash.slice(1);
     const category = hash === 'lab' ? 'game' : hash;
     if (!category) filterProjects('all');
@@ -139,7 +149,7 @@
         delete image.dataset.fallback;
         image.src = fallback;
       } else {
-        image.closest('.project-art').classList.add('thumbnail-failed');
+        image.closest('.project-art')?.classList.add('thumbnail-failed');
       }
     });
     if (image.complete && image.naturalWidth === 0) image.dispatchEvent(new Event('error'));
@@ -155,22 +165,29 @@
       });
     });
     card.addEventListener('pointerenter', () => pulse(800));
-
   });
   document.querySelectorAll('a[href*="github.com"]').forEach(link => {
     link.addEventListener('click', () => track('profile_click', { target: 'github' }));
   });
 
-  let scrollFrame = 0;
-  function updateProgress() {
-    scrollFrame = 0;
-    const distance = root.scrollHeight - innerHeight;
-    root.style.setProperty('--progress', distance > 0 ? Math.max(0, Math.min(1, scrollY / distance)) : 0);
+  // Only attach JS scroll-progress fallback when CSS Scroll-Driven Animations are unsupported.
+  const supportsScrollTimeline =
+    typeof CSS !== 'undefined' &&
+    typeof CSS.supports === 'function' &&
+    CSS.supports('animation-timeline', 'scroll()');
+  if (!supportsScrollTimeline) {
+    let scrollFrame = 0;
+    function updateProgress() {
+      scrollFrame = 0;
+      const distance = root.scrollHeight - innerHeight;
+      root.style.setProperty('--progress', distance > 0 ? Math.max(0, Math.min(1, scrollY / distance)) : 0);
+    }
+    const scheduleProgress = () => { if (!scrollFrame) scrollFrame = requestAnimationFrame(updateProgress); };
+    window.addEventListener('scroll', scheduleProgress, { passive: true });
+    window.addEventListener('resize', scheduleProgress, { passive: true });
+    updateProgress();
   }
-  const scheduleProgress = () => { if (!scrollFrame) scrollFrame = requestAnimationFrame(updateProgress); };
-  window.addEventListener('scroll', scheduleProgress, { passive: true });
-  window.addEventListener('resize', scheduleProgress, { passive: true });
-  updateProgress();
+
   document.addEventListener('visibilitychange', () => {
     root.classList.toggle('page-hidden', document.hidden);
     if (document.hidden && audioContext?.state === 'running') audioContext.suspend().catch(() => {});

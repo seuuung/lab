@@ -36,7 +36,15 @@
       node('circle', { r: Math.max(r + 8, 24), fill: 'transparent' }, group);
       group.addEventListener('click', event => { event.stopPropagation(); pluck(fruit); });
       group.addEventListener('keydown', event => {
-        if (event.key !== 'Enter' && event.key !== ' ') return;
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          pluck(fruit);
+        } else if (event.key === ' ') {
+          event.preventDefault();
+        }
+      });
+      group.addEventListener('keyup', event => {
+        if (event.key !== ' ') return;
         event.preventDefault();
         pluck(fruit);
       });

@@ -4,47 +4,50 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#f1f0ea">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>승민의 실험실</title>
   <meta name="description" content="승민이 만든 게임과 앱.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="home.css">
   <script defer src="home.js"></script>
-  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha512-dLxUelApnYxpLt6K2iomGngnHO83iUvZytA3YjDUCjT0HDOHKXnVYdf3hU4JjM8uEhxf9nD1/ey98U3t2vZ0qQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script defer src="tree3d.js"></script>
   <script defer src="sculpture.js"></script>
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-T0XQB053HX">
-</script>
-<script>
-        window.dataLayer = window.dataLayer || [];
-        function gtag() { dataLayer.push(arguments); }
-        gtag('js', new Date());
+  <script>
+    (function () {
+      const ua = navigator.userAgent || navigator.vendor || window.opera || '';
+      const isAndroid = /android/i.test(ua);
+      const isKakao = /KAKAOTALK/i.test(ua);
+      const isOtherInApp = /Instagram|FBAN|FBAV|NAVER|Line|everytimeApp|DaumApps/i.test(ua);
 
-        gtag('config', 'G-T0XQB053HX');
-    </script>
-<script>
-        (function () {
-            const ua = navigator.userAgent || navigator.vendor || window.opera || '';
-            const isAndroid = /android/i.test(ua);
-            const isKakao = /KAKAOTALK/i.test(ua);
-            const isOtherInApp = /Instagram|FBAN|FBAV|NAVER|Line|everytimeApp|DaumApps/i.test(ua);
-
-            if (isKakao) {
-                location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href);
-            } else if (isAndroid && isOtherInApp) {
-                const cleanUrl = location.href.replace(/https?:\/\//i, '');
-                location.href = 'intent://' + cleanUrl + '#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end';
-            }
-        })();
-    </script>
+      if (isKakao) {
+        location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href);
+      } else if (isAndroid && isOtherInApp) {
+        const cleanUrl = location.href.replace(/https?:\/\//i, '');
+        location.href = 'intent://' + cleanUrl + '#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end';
+      }
+    })();
+  </script>
 </head>
-<body>
-  <a class="skip-link" href="#projects">프로젝트 바로가기</a>
+<body id="top">
+  <a class="skip-link" href="#projects-title">프로젝트 바로가기</a>
   <div class="reading-progress" aria-hidden="true"></div>
   <header class="site-header">
     <a class="brand" href="./" aria-label="승민의 실험실 홈"><span class="brand-symbol"><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M20 0v40M0 20h40M6 6l28 28M6 34L34 6" stroke="currentColor" stroke-width="8"/></svg></span>승민의 실험실<span class="brand-period">.</span></a>
-    <nav aria-label="메인 메뉴"><a href="#projects">프로젝트</a><a href="#about">만든 사람</a></nav>
-    <div class="header-tools"><button id="sfx-toggle-btn" class="sound-toggle" type="button" aria-label="소리 켜기" aria-pressed="false"><span class="sound-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="sfx-label">소리 끔</span></button></div>
+    <nav aria-label="메인 메뉴">
+      <ul class="nav-list" role="list">
+        <li><a href="#projects">프로젝트</a></li>
+        <li><a href="#about">만든 사람</a></li>
+      </ul>
+    </nav>
+    <div class="header-tools">
+      <button id="sfx-toggle-btn" class="sound-toggle" type="button" aria-pressed="false">
+        <span class="sound-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span class="sfx-text">소리 <span id="sfx-label" aria-hidden="true">끔</span></span>
+      </button>
+    </div>
   </header>
   <main>
     <section class="hero" aria-labelledby="hero-title">
@@ -56,11 +59,12 @@
             <span>수확한 열매</span>
             <span class="tree-count-actions">
               <strong id="fruit-count" role="status" aria-live="polite">00</strong>
-              <button id="reset-tree" type="button" aria-label="열매 다시 달기" title="열매 다시 달기"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 8V3m0 5h5M4.6 8a8 8 0 1 1-1 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <button id="reset-tree" type="button" aria-label="열매 다시 달기"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 8V3m0 5h5M4.6 8a8 8 0 1 1-1 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             </span>
           </div>
         </div>
         <div class="sculpture-stage tree-stage">
+          <p id="tree-keyboard-hint" class="visually-hidden">Enter 또는 Space 키로 열매를 따고, 좌우 화살표 키로 나무를 흔들 수 있습니다.</p>
           <svg id="citrus-tree" viewBox="0 0 900 650" role="img" aria-label="초록 잎과 주황 열매가 달린 귤나무. 열매를 누르거나 나무를 드래그해 흔들 수 있습니다." xmlns="http://www.w3.org/2000/svg">
             <defs>
               <linearGradient id="bark" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#813c25"/><stop offset=".35" stop-color="#c8754c"/><stop offset=".72" stop-color="#e7a17a"/><stop offset="1" stop-color="#9b4c2e"/></linearGradient>
@@ -76,206 +80,306 @@
               <g id="fallen-fruit"></g>
             </g>
           </svg>
-          <button id="motion-toggle" class="motion-toggle" type="button" aria-label="모션 멈추기" aria-pressed="false">모션 멈추기 <span aria-hidden="true">Ⅱ</span></button>
+          <button id="motion-toggle" class="motion-toggle" type="button"><span class="motion-label">모션 멈추기</span> <span class="motion-icon" aria-hidden="true">Ⅱ</span></button>
         </div>
       </div>
     </section>
     <section id="projects" class="projects" aria-labelledby="projects-title">
-      <div class="section-heading"><h2 id="projects-title">프로젝트</h2></div>
-      <div class="filter-bar"><div class="filters" aria-label="프로젝트 카테고리">
-        <button type="button" class="tab-btn active" data-filter="all" aria-pressed="true">전체 <span id="count-all">14</span></button>
-        <button type="button" class="tab-btn" data-filter="game" aria-pressed="false">게임 <span id="count-game">10</span></button>
-        <button type="button" class="tab-btn" data-filter="web" aria-pressed="false">웹 <span id="count-web">01</span></button>
-        <button type="button" class="tab-btn" data-filter="app" aria-pressed="false">모바일 앱 <span id="count-app">03</span></button>
-      </div><span id="result-count" role="status" aria-live="polite">총 14개</span></div>
-      <div class="project-group" data-group="game" aria-labelledby="game-projects-title">
+      <div class="section-heading"><h2 id="projects-title" tabindex="-1">프로젝트</h2></div>
+      <div class="filter-bar">
+        <div class="filters" role="group" aria-label="프로젝트 카테고리">
+          <button type="button" class="tab-btn active" data-filter="all" aria-pressed="true">전체 <span id="count-all">14</span></button>
+          <button type="button" class="tab-btn" data-filter="game" aria-pressed="false">게임 <span id="count-game">10</span></button>
+          <button type="button" class="tab-btn" data-filter="web" aria-pressed="false">웹 <span id="count-web">01</span></button>
+          <button type="button" class="tab-btn" data-filter="app" aria-pressed="false">모바일 앱 <span id="count-app">03</span></button>
+        </div>
+        <span id="result-count" role="status" aria-live="polite">총 14개</span>
+      </div>
+      <section class="project-group" data-group="game" aria-labelledby="game-projects-title">
         <h3 class="project-group-title" id="game-projects-title">게임</h3>
-        <div class="project-grid game-grid">
-        <article class="project-item" data-category="game" data-number="07">
-          <a class="project-card" data-name="그림자 퍼즐" href="game/shadow_puzzle/index.html">
-            <div class="project-art art-shadow" aria-hidden="true">
-              <div class="art-scene"><img class="project-thumbnail game-thumbnail" src="assets/thumbnails/shadow-puzzle-art.png" width="1586" height="992" alt="" loading="lazy" decoding="async"></div>
-
-              <span class="card-open">직접 해보기 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></span>
-            </div>
-            <div class="project-info"><div class="project-title"><h3>Shadow Puzzle</h3><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></div>
-              <span class="project-type">게임</span>
-            </div>
-          </a>
-        </article>
-        <article class="project-item" data-category="game" data-number="03">
-          <a class="project-card" data-name="슬라임 점프" href="game/slime_jump/index.html">
-            <div class="project-art art-slime" aria-hidden="true">
-              <div class="art-scene"><img class="project-thumbnail game-thumbnail" src="assets/thumbnails/slime-jump-art.png" width="1586" height="992" alt="" loading="lazy" decoding="async"></div>
-
-              <span class="card-open">직접 해보기 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></span>
-            </div>
-            <div class="project-info"><div class="project-title"><h3>Neon Slime Jump</h3><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></div>
-              <span class="project-type">게임</span>
-            </div>
-          </a>
-        </article>
-        <article class="project-item" data-category="game" data-number="13">
-          <a class="project-card" data-name="한 바퀴 버스" href="game/signal_room/index.html">
-            <div class="project-art art-bus" aria-hidden="true">
-              <div class="art-scene"><img class="project-thumbnail game-thumbnail" src="assets/thumbnails/little-loop-bus-art.svg" width="1200" height="750" alt="" loading="lazy" decoding="async"></div>
-              <span class="card-open">직접 해보기 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></span>
-            </div>
-            <div class="project-info"><div class="project-title"><h3>Little Loop Bus</h3><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></div>
-              <span class="project-type">게임</span>
-            </div>
-          </a>
-        </article>
-        <article class="project-item" data-category="game" data-number="04">
-          <a class="project-card" data-name="궤도 생존" href="game/Magnetic_Orbit/index.html">
-            <div class="project-art art-orbit" aria-hidden="true">
-              <div class="art-scene"><img class="project-thumbnail game-thumbnail" src="assets/thumbnails/magnetic-orbit-art.png" width="1586" height="992" alt="" loading="lazy" decoding="async"></div>
-
-              <span class="card-open">직접 해보기 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></span>
-            </div>
-            <div class="project-info"><div class="project-title"><h3>Magnetic Orbit</h3><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></div>
-              <span class="project-type">게임</span>
-            </div>
-          </a>
-        </article>
-        <article class="project-item" data-category="game" data-number="05">
-          <a class="project-card" data-name="미로 탈출" href="game/maze_escape/index.html">
-            <div class="project-art art-maze" aria-hidden="true">
-              <div class="art-scene"><img class="project-thumbnail game-thumbnail" src="assets/thumbnails/maze-runner-art.png" width="1586" height="992" alt="" loading="lazy" decoding="async"></div>
-
-              <span class="card-open">직접 해보기 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></span>
-            </div>
-            <div class="project-info"><div class="project-title"><h3>Maze Runner</h3><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></div>
-              <span class="project-type">게임</span>
-            </div>
-          </a>
-        </article>
-        <article class="project-item" data-category="game" data-number="08">
-          <a class="project-card" data-name="3D 지뢰찾기" href="game/3D_%20minesweeper/index.html">
-            <div class="project-art art-mine" aria-hidden="true">
-              <div class="art-scene"><img class="project-thumbnail game-thumbnail" src="assets/thumbnails/minesweeper-art.png" width="1586" height="992" alt="" loading="lazy" decoding="async"></div>
-
-              <span class="card-open">직접 해보기 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></span>
-            </div>
-            <div class="project-info"><div class="project-title"><h3>3D 지뢰찾기</h3><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></div>
-              <span class="project-type">게임</span>
-            </div>
-          </a>
-        </article>
-        <article class="project-item" data-category="game" data-number="06">
-          <a class="project-card" data-name="해커 CTF" href="game/hacking/index.html">
-            <div class="project-art art-terminal" aria-hidden="true">
-              <div class="art-scene"><img class="project-thumbnail game-thumbnail" src="assets/thumbnails/hacker-ctf-art.png" width="1586" height="992" alt="" loading="lazy" decoding="async"></div>
-
-              <span class="card-open">직접 해보기 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></span>
-            </div>
-            <div class="project-info"><div class="project-title"><h3>Linux Hacker CTF</h3><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></div>
-              <span class="project-type">게임</span>
-            </div>
-          </a>
-        </article>
-        <article class="project-item" data-category="game" data-number="09">
-          <a class="project-card" data-name="지옥의 회원가입" href="game/sign_up_for_hell/index.html">
-            <div class="project-art art-hell" aria-hidden="true">
-              <div class="art-scene"><img class="project-thumbnail game-thumbnail" src="assets/thumbnails/sign-up-art.png" width="1586" height="992" alt="" loading="lazy" decoding="async"></div>
-
-              <span class="card-open">직접 해보기 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></span>
-            </div>
-            <div class="project-info"><div class="project-title"><h3>지옥의 회원가입</h3><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></div>
-              <span class="project-type">게임</span>
-            </div>
-          </a>
-        </article>
-        <article class="project-item" data-category="game" data-number="10">
-          <a class="project-card" data-name="최원형" href="game/choi_circle/index.html">
-            <div class="project-art art-circle" aria-hidden="true">
-              <div class="art-scene"><img class="project-thumbnail game-thumbnail" src="assets/thumbnails/choi-circle-art.png" width="1586" height="992" alt="" loading="lazy" decoding="async"></div>
-
-              <span class="card-open">직접 해보기 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></span>
-            </div>
-            <div class="project-info"><div class="project-title"><h3>최원형</h3><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></div>
-              <span class="project-type">게임</span>
-            </div>
-          </a>
-        </article>
-        <article class="project-item" data-category="game" data-number="11">
-          <a class="project-card" data-name="로봇 인증" href="game/robot/index.html">
-            <div class="project-art art-robot" aria-hidden="true">
-              <div class="art-scene"><img class="project-thumbnail game-thumbnail" src="assets/thumbnails/robot-art.png" width="1586" height="992" alt="" loading="lazy" decoding="async"></div>
-
-              <span class="card-open">직접 해보기 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></span>
-            </div>
-            <div class="project-info"><div class="project-title"><h3>로봇 인증</h3><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></div>
-              <span class="project-type">게임</span>
-            </div>
-          </a>
-        </article>
-        </div>
-      </div>
-      <div class="project-group" data-group="web" aria-labelledby="web-projects-title">
+        <ul class="project-grid game-grid" role="list">
+          <li class="project-slot">
+            <article class="project-item" data-category="game" data-number="07">
+              <a class="project-card" data-name="그림자 퍼즐" href="game/shadow_puzzle/index.html">
+                <div class="project-art art-shadow" aria-hidden="true">
+                  <div class="art-scene">
+                    <picture>
+                      <source type="image/avif" srcset="assets/thumbnails/shadow-puzzle-art-640.avif 640w, assets/thumbnails/shadow-puzzle-art.avif 1280w" sizes="(max-width: 600px) 100vw, (max-width: 800px) 50vw, 58vw">
+                      <source type="image/webp" srcset="assets/thumbnails/shadow-puzzle-art-640.webp 640w, assets/thumbnails/shadow-puzzle-art.webp 1280w" sizes="(max-width: 600px) 100vw, (max-width: 800px) 50vw, 58vw">
+                      <img class="project-thumbnail game-thumbnail" src="assets/thumbnails/shadow-puzzle-art.webp" width="1280" height="800" alt="" fetchpriority="high" decoding="async">
+                    </picture>
+                  </div>
+                  <span class="card-open">직접 해보기 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></span>
+                </div>
+                <div class="project-info">
+                  <div class="project-title"><h4 lang="en">Shadow Puzzle</h4><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></div>
+                  <span class="project-type">게임</span>
+                </div>
+              </a>
+            </article>
+          </li>
+          <li class="project-slot">
+            <article class="project-item" data-category="game" data-number="03">
+              <a class="project-card" data-name="슬라임 점프" href="game/slime_jump/index.html">
+                <div class="project-art art-slime" aria-hidden="true">
+                  <div class="art-scene">
+                    <picture>
+                      <source type="image/avif" srcset="assets/thumbnails/slime-jump-art-640.avif 640w, assets/thumbnails/slime-jump-art.avif 1280w" sizes="(max-width: 600px) 100vw, (max-width: 800px) 50vw, 42vw">
+                      <source type="image/webp" srcset="assets/thumbnails/slime-jump-art-640.webp 640w, assets/thumbnails/slime-jump-art.webp 1280w" sizes="(max-width: 600px) 100vw, (max-width: 800px) 50vw, 42vw">
+                      <img class="project-thumbnail game-thumbnail" src="assets/thumbnails/slime-jump-art.webp" width="1280" height="800" alt="" decoding="async">
+                    </picture>
+                  </div>
+                  <span class="card-open">직접 해보기 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></span>
+                </div>
+                <div class="project-info">
+                  <div class="project-title"><h4 lang="en">Neon Slime Jump</h4><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></div>
+                  <span class="project-type">게임</span>
+                </div>
+              </a>
+            </article>
+          </li>
+          <li class="project-slot">
+            <article class="project-item" data-category="game" data-number="13">
+              <a class="project-card" data-name="한 바퀴 버스" href="game/signal_room/index.html">
+                <div class="project-art art-bus" aria-hidden="true">
+                  <div class="art-scene"><img class="project-thumbnail game-thumbnail" src="assets/thumbnails/little-loop-bus-art.svg" width="1200" height="750" alt="" loading="lazy" decoding="async"></div>
+                  <span class="card-open">직접 해보기 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></span>
+                </div>
+                <div class="project-info">
+                  <div class="project-title"><h4 lang="en">Little Loop Bus</h4><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></div>
+                  <span class="project-type">게임</span>
+                </div>
+              </a>
+            </article>
+          </li>
+          <li class="project-slot">
+            <article class="project-item" data-category="game" data-number="04">
+              <a class="project-card" data-name="궤도 생존" href="game/Magnetic_Orbit/index.html">
+                <div class="project-art art-orbit" aria-hidden="true">
+                  <div class="art-scene">
+                    <picture>
+                      <source type="image/avif" srcset="assets/thumbnails/magnetic-orbit-art-640.avif 640w, assets/thumbnails/magnetic-orbit-art.avif 1280w" sizes="(max-width: 600px) 100vw, (max-width: 800px) 50vw, 33vw">
+                      <source type="image/webp" srcset="assets/thumbnails/magnetic-orbit-art-640.webp 640w, assets/thumbnails/magnetic-orbit-art.webp 1280w" sizes="(max-width: 600px) 100vw, (max-width: 800px) 50vw, 33vw">
+                      <img class="project-thumbnail game-thumbnail" src="assets/thumbnails/magnetic-orbit-art.webp" width="1280" height="800" alt="" loading="lazy" decoding="async">
+                    </picture>
+                  </div>
+                  <span class="card-open">직접 해보기 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></span>
+                </div>
+                <div class="project-info">
+                  <div class="project-title"><h4 lang="en">Magnetic Orbit</h4><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></div>
+                  <span class="project-type">게임</span>
+                </div>
+              </a>
+            </article>
+          </li>
+          <li class="project-slot">
+            <article class="project-item" data-category="game" data-number="05">
+              <a class="project-card" data-name="미로 탈출" href="game/maze_escape/index.html">
+                <div class="project-art art-maze" aria-hidden="true">
+                  <div class="art-scene">
+                    <picture>
+                      <source type="image/avif" srcset="assets/thumbnails/maze-runner-art-640.avif 640w, assets/thumbnails/maze-runner-art.avif 1280w" sizes="(max-width: 600px) 100vw, (max-width: 800px) 50vw, 33vw">
+                      <source type="image/webp" srcset="assets/thumbnails/maze-runner-art-640.webp 640w, assets/thumbnails/maze-runner-art.webp 1280w" sizes="(max-width: 600px) 100vw, (max-width: 800px) 50vw, 33vw">
+                      <img class="project-thumbnail game-thumbnail" src="assets/thumbnails/maze-runner-art.webp" width="1280" height="800" alt="" loading="lazy" decoding="async">
+                    </picture>
+                  </div>
+                  <span class="card-open">직접 해보기 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></span>
+                </div>
+                <div class="project-info">
+                  <div class="project-title"><h4 lang="en">Maze Runner</h4><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></div>
+                  <span class="project-type">게임</span>
+                </div>
+              </a>
+            </article>
+          </li>
+          <li class="project-slot">
+            <article class="project-item" data-category="game" data-number="08">
+              <a class="project-card" data-name="3D 지뢰찾기" href="game/3D_%20minesweeper/index.html">
+                <div class="project-art art-mine" aria-hidden="true">
+                  <div class="art-scene">
+                    <picture>
+                      <source type="image/avif" srcset="assets/thumbnails/minesweeper-art-640.avif 640w, assets/thumbnails/minesweeper-art.avif 1280w" sizes="(max-width: 600px) 100vw, (max-width: 800px) 50vw, 33vw">
+                      <source type="image/webp" srcset="assets/thumbnails/minesweeper-art-640.webp 640w, assets/thumbnails/minesweeper-art.webp 1280w" sizes="(max-width: 600px) 100vw, (max-width: 800px) 50vw, 33vw">
+                      <img class="project-thumbnail game-thumbnail" src="assets/thumbnails/minesweeper-art.webp" width="1280" height="800" alt="" loading="lazy" decoding="async">
+                    </picture>
+                  </div>
+                  <span class="card-open">직접 해보기 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></span>
+                </div>
+                <div class="project-info">
+                  <div class="project-title"><h4>3D 지뢰찾기</h4><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></div>
+                  <span class="project-type">게임</span>
+                </div>
+              </a>
+            </article>
+          </li>
+          <li class="project-slot">
+            <article class="project-item" data-category="game" data-number="06">
+              <a class="project-card" data-name="해커 CTF" href="game/hacking/index.html">
+                <div class="project-art art-terminal" aria-hidden="true">
+                  <div class="art-scene">
+                    <picture>
+                      <source type="image/avif" srcset="assets/thumbnails/hacker-ctf-art-640.avif 640w, assets/thumbnails/hacker-ctf-art.avif 1280w" sizes="(max-width: 600px) 100vw, (max-width: 800px) 50vw, 33vw">
+                      <source type="image/webp" srcset="assets/thumbnails/hacker-ctf-art-640.webp 640w, assets/thumbnails/hacker-ctf-art.webp 1280w" sizes="(max-width: 600px) 100vw, (max-width: 800px) 50vw, 33vw">
+                      <img class="project-thumbnail game-thumbnail" src="assets/thumbnails/hacker-ctf-art.webp" width="1280" height="800" alt="" loading="lazy" decoding="async">
+                    </picture>
+                  </div>
+                  <span class="card-open">직접 해보기 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></span>
+                </div>
+                <div class="project-info">
+                  <div class="project-title"><h4 lang="en">Linux Hacker CTF</h4><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></div>
+                  <span class="project-type">게임</span>
+                </div>
+              </a>
+            </article>
+          </li>
+          <li class="project-slot">
+            <article class="project-item" data-category="game" data-number="09">
+              <a class="project-card" data-name="지옥의 회원가입" href="game/sign_up_for_hell/index.html">
+                <div class="project-art art-hell" aria-hidden="true">
+                  <div class="art-scene">
+                    <picture>
+                      <source type="image/avif" srcset="assets/thumbnails/sign-up-art-640.avif 640w, assets/thumbnails/sign-up-art.avif 1280w" sizes="(max-width: 600px) 100vw, (max-width: 800px) 50vw, 33vw">
+                      <source type="image/webp" srcset="assets/thumbnails/sign-up-art-640.webp 640w, assets/thumbnails/sign-up-art.webp 1280w" sizes="(max-width: 600px) 100vw, (max-width: 800px) 50vw, 33vw">
+                      <img class="project-thumbnail game-thumbnail" src="assets/thumbnails/sign-up-art.webp" width="1280" height="800" alt="" loading="lazy" decoding="async">
+                    </picture>
+                  </div>
+                  <span class="card-open">직접 해보기 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></span>
+                </div>
+                <div class="project-info">
+                  <div class="project-title"><h4>지옥의 회원가입</h4><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></div>
+                  <span class="project-type">게임</span>
+                </div>
+              </a>
+            </article>
+          </li>
+          <li class="project-slot">
+            <article class="project-item" data-category="game" data-number="10">
+              <a class="project-card" data-name="최원형" href="game/choi_circle/index.html">
+                <div class="project-art art-circle" aria-hidden="true">
+                  <div class="art-scene">
+                    <picture>
+                      <source type="image/avif" srcset="assets/thumbnails/choi-circle-art-640.avif 640w, assets/thumbnails/choi-circle-art.avif 1280w" sizes="(max-width: 600px) 100vw, (max-width: 800px) 50vw, 33vw">
+                      <source type="image/webp" srcset="assets/thumbnails/choi-circle-art-640.webp 640w, assets/thumbnails/choi-circle-art.webp 1280w" sizes="(max-width: 600px) 100vw, (max-width: 800px) 50vw, 33vw">
+                      <img class="project-thumbnail game-thumbnail" src="assets/thumbnails/choi-circle-art.webp" width="1280" height="800" alt="" loading="lazy" decoding="async">
+                    </picture>
+                  </div>
+                  <span class="card-open">직접 해보기 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></span>
+                </div>
+                <div class="project-info">
+                  <div class="project-title"><h4>최원형</h4><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></div>
+                  <span class="project-type">게임</span>
+                </div>
+              </a>
+            </article>
+          </li>
+          <li class="project-slot">
+            <article class="project-item" data-category="game" data-number="11">
+              <a class="project-card" data-name="로봇 인증" href="game/robot/index.html">
+                <div class="project-art art-robot" aria-hidden="true">
+                  <div class="art-scene">
+                    <picture>
+                      <source type="image/avif" srcset="assets/thumbnails/robot-art-640.avif 640w, assets/thumbnails/robot-art.avif 1280w" sizes="(max-width: 600px) 100vw, (max-width: 800px) 50vw, 33vw">
+                      <source type="image/webp" srcset="assets/thumbnails/robot-art-640.webp 640w, assets/thumbnails/robot-art.webp 1280w" sizes="(max-width: 600px) 100vw, (max-width: 800px) 50vw, 33vw">
+                      <img class="project-thumbnail game-thumbnail" src="assets/thumbnails/robot-art.webp" width="1280" height="800" alt="" loading="lazy" decoding="async">
+                    </picture>
+                  </div>
+                  <span class="card-open">직접 해보기 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></span>
+                </div>
+                <div class="project-info">
+                  <div class="project-title"><h4>로봇 인증</h4><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></div>
+                  <span class="project-type">게임</span>
+                </div>
+              </a>
+            </article>
+          </li>
+        </ul>
+      </section>
+      <section class="project-group" data-group="web" aria-labelledby="web-projects-title">
         <h3 class="project-group-title" id="web-projects-title">웹</h3>
-        <div class="project-grid web-grid">
-        <article class="project-item" data-category="web" data-number="14">
-          <a class="project-card" data-name="세종 개발실" href="game/sejong_lab/index.html">
-            <div class="project-art art-sejong app-art" aria-hidden="true">
-              <div class="art-scene"><img class="project-thumbnail app-thumbnail" src="assets/thumbnails/sejong-lab-art.svg" width="512" height="512" alt="" loading="lazy" decoding="async"></div>
-              <span class="card-open">코드 써보기 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></span>
-            </div>
-            <div class="project-info"><div class="project-title"><h3>세종 개발실</h3><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></div>
-              <span class="project-type">웹 앱</span>
-            </div>
-          </a>
-        </article>
-        </div>
-      </div>
-      <div class="project-group" data-group="app" aria-labelledby="app-projects-title">
+        <ul class="project-grid web-grid" role="list">
+          <li class="project-slot">
+            <article class="project-item" data-category="web" data-number="14">
+              <a class="project-card" data-name="세종 개발실" href="game/sejong_lab/index.html">
+                <div class="project-art art-sejong app-art" aria-hidden="true">
+                  <div class="art-scene"><img class="project-thumbnail app-thumbnail" src="assets/thumbnails/sejong-lab-art.svg" width="512" height="512" alt="" loading="lazy" decoding="async"></div>
+                  <span class="card-open">코드 써보기 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></span>
+                </div>
+                <div class="project-info">
+                  <div class="project-title"><h4>세종 개발실</h4><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></div>
+                  <span class="project-type">웹 앱</span>
+                </div>
+              </a>
+            </article>
+          </li>
+        </ul>
+      </section>
+      <section class="project-group" data-group="app" aria-labelledby="app-projects-title">
         <h3 class="project-group-title" id="app-projects-title">모바일 앱</h3>
-        <div class="project-grid app-grid">
-        <article class="project-item" data-category="app" data-number="01">
-          <a class="project-card" data-name="온식 (OnSic)" href="https://play.google.com/store/apps/details?id=com.onsic.app&amp;pcampaignid=web_share" target="_blank" rel="noopener noreferrer">
-            <div class="project-art art-food app-art" aria-hidden="true">
-              <div class="art-scene"><img class="project-thumbnail app-thumbnail" src="https://play-lh.googleusercontent.com/aoFVXWjaN94lLAI_YDBSsKmFSbiRVYn5sVtIR0iz1QiHtl0ndmBuCaK7dcmlpV6a2jpUFpYmJ9MQ1xT1B4xCPw=s0-br30" data-fallback="assets/thumbnails/onsic.png" width="512" height="512" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></div>
-
-              <span class="card-open">앱 살펴보기 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></span>
-            </div>
-            <div class="project-info"><div class="project-title"><h3>온식</h3><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></div>
-              <span class="project-type">Android</span>
-            </div>
-          </a>
-        </article>
-        <article class="project-item" data-category="app" data-number="02">
-          <a class="project-card" data-name="Spatial Mine" href="https://play.google.com/store/apps/details?id=spatialmine.app&amp;pcampaignid=web_share" target="_blank" rel="noopener noreferrer">
-            <div class="project-art art-spatial app-art" aria-hidden="true">
-              <div class="art-scene"><img class="project-thumbnail app-thumbnail" src="https://play-lh.googleusercontent.com/NDMd9zUIMo1UIB-llPv68TL4A70FcR5AxStBSjIjG3Xb1GoxmAiB9Odf-Nve0WaRUwe0DtyBjT4Dk6GietDGnA=s0-br30" data-fallback="assets/thumbnails/spatial-mine.png" width="512" height="512" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></div>
-
-              <span class="card-open">앱 살펴보기 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></span>
-            </div>
-            <div class="project-info"><div class="project-title"><h3>Spatial Mine</h3><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></div>
-              <span class="project-type">Android</span>
-            </div>
-          </a>
-        </article>
-        <article class="project-item" data-category="app" data-number="12">
-          <a class="project-card" data-name="SelPick" href="https://play.google.com/store/apps/details?id=com.selpick.app&amp;pcampaignid=web_share" target="_blank" rel="noopener noreferrer">
-            <div class="project-art art-selpick app-art" aria-hidden="true">
-              <div class="art-scene"><img class="project-thumbnail app-thumbnail" src="https://play-lh.googleusercontent.com/n1ihtZCBRJ1quEqMq8yJCUMM3rWBCrhnuTm1J7XdvGOokU5p8fb9DMlSisj2sJxyw2hVg0QG2ijtLkJVdxkN=s0-br30" data-fallback="assets/thumbnails/selpick.png" width="512" height="512" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></div>
-
-              <span class="card-open">앱 살펴보기 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></span>
-            </div>
-            <div class="project-info"><div class="project-title"><h3>SelPick</h3><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></div>
-              <span class="project-type">Android</span>
-            </div>
-          </a>
-        </article>
-        </div>
-      </div>
+        <ul class="project-grid app-grid" role="list">
+          <li class="project-slot">
+            <article class="project-item" data-category="app" data-number="01">
+              <a class="project-card" data-name="온식 (OnSic)" href="https://play.google.com/store/apps/details?id=com.onsic.app&amp;pcampaignid=web_share" target="_blank" rel="noopener noreferrer">
+                <div class="project-art art-food app-art" aria-hidden="true">
+                  <div class="art-scene"><img class="project-thumbnail app-thumbnail" src="https://play-lh.googleusercontent.com/aoFVXWjaN94lLAI_YDBSsKmFSbiRVYn5sVtIR0iz1QiHtl0ndmBuCaK7dcmlpV6a2jpUFpYmJ9MQ1xT1B4xCPw=s0-br30" data-fallback="assets/thumbnails/onsic.png" width="512" height="512" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></div>
+                  <span class="card-open">앱 살펴보기 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></span>
+                </div>
+                <div class="project-info">
+                  <div class="project-title"><h4>온식</h4><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></div>
+                  <span class="project-type" lang="en">Android</span>
+                  <span class="visually-hidden"> (새 탭에서 열림)</span>
+                </div>
+              </a>
+            </article>
+          </li>
+          <li class="project-slot">
+            <article class="project-item" data-category="app" data-number="02">
+              <a class="project-card" data-name="Spatial Mine" href="https://play.google.com/store/apps/details?id=spatialmine.app&amp;pcampaignid=web_share" target="_blank" rel="noopener noreferrer">
+                <div class="project-art art-spatial app-art" aria-hidden="true">
+                  <div class="art-scene"><img class="project-thumbnail app-thumbnail" src="https://play-lh.googleusercontent.com/NDMd9zUIMo1UIB-llPv68TL4A70FcR5AxStBSjIjG3Xb1GoxmAiB9Odf-Nve0WaRUwe0DtyBjT4Dk6GietDGnA=s0-br30" data-fallback="assets/thumbnails/spatial-mine.png" width="512" height="512" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></div>
+                  <span class="card-open">앱 살펴보기 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></span>
+                </div>
+                <div class="project-info">
+                  <div class="project-title"><h4 lang="en">Spatial Mine</h4><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></div>
+                  <span class="project-type" lang="en">Android</span>
+                  <span class="visually-hidden"> (새 탭에서 열림)</span>
+                </div>
+              </a>
+            </article>
+          </li>
+          <li class="project-slot">
+            <article class="project-item" data-category="app" data-number="12">
+              <a class="project-card" data-name="SelPick" href="https://play.google.com/store/apps/details?id=com.selpick.app&amp;pcampaignid=web_share" target="_blank" rel="noopener noreferrer">
+                <div class="project-art art-selpick app-art" aria-hidden="true">
+                  <div class="art-scene"><img class="project-thumbnail app-thumbnail" src="https://play-lh.googleusercontent.com/n1ihtZCBRJ1quEqMq8yJCUMM3rWBCrhnuTm1J7XdvGOokU5p8fb9DMlSisj2sJxyw2hVg0QG2ijtLkJVdxkN=s0-br30" data-fallback="assets/thumbnails/selpick.png" width="512" height="512" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></div>
+                  <span class="card-open">앱 살펴보기 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></span>
+                </div>
+                <div class="project-info">
+                  <div class="project-title"><h4 lang="en">SelPick</h4><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg></div>
+                  <span class="project-type" lang="en">Android</span>
+                  <span class="visually-hidden"> (새 탭에서 열림)</span>
+                </div>
+              </a>
+            </article>
+          </li>
+        </ul>
+      </section>
       <p id="empty-state" hidden>등록된 프로젝트가 없습니다.</p>
     </section>
     <section id="about" class="about" aria-labelledby="about-title">
       <h2 id="about-title">승민</h2>
-      <a class="about-link" href="https://github.com/seuuung" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      <a class="about-link" href="https://github.com/seuuung" target="_blank" rel="noopener noreferrer"><span lang="en">GitHub</span> <span aria-hidden="true">↗</span><span class="visually-hidden"> (새 탭에서 열림)</span></a>
     </section>
   </main>
-  <footer class="site-footer"><span>© <span id="year">2026</span> 승민</span><a class="back-top" href="#">맨 위로 ↑</a></footer>
+  <footer class="site-footer">
+    <span>© <span id="year">2026</span> 승민</span>
+    <a class="back-top" href="#top">맨 위로 <span aria-hidden="true">↑</span></a>
+  </footer>
+  <script async fetchpriority="low" src="https://www.googletagmanager.com/gtag/js?id=G-T0XQB053HX"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { dataLayer.push(arguments); }
+    gtag('js', new Date());
+    gtag('config', 'G-T0XQB053HX');
+  </script>
 </body>
 </html>
