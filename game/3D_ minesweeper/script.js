@@ -7,8 +7,20 @@ const CONFIG = {
     spacing: 1.05,          // 블록 간의 간격 (1.0이면 밀착, 1.05면 약간의 틈 발생)
     dragThreshold: 8,       // 드래그로 간주되는 최소 이동 거리 (px)
     longPressDuration: 300, // 꾹 누르기 판정 시간 (ms)
+    misclickPreventionDuration: 500, // 연쇄 오픈 직후 오입력 방지 시간 (ms)
     highlightScale: 1.4,    // 강조 시 숫자 확대 비율
     autoMineRatio: 0.15     // 자동 지뢰 비율 (15%)
+};
+
+// 하단 활성 셀 요약 바(InfoHud) 숫자별 색상 토큰 (Spatial Mine 기준)
+const INFO_HUD_NUMBER_COLORS = {
+    1: '#22d3ee',
+    2: '#4ade80',
+    3: '#f87171',
+    4: '#c084fc',
+    5: '#fbbf24',
+    6: '#38bdf8',
+    7: '#f472b6'
 };
 
 const BOARD_SHAPE_NAMES = {
@@ -60,11 +72,14 @@ const STATE = {
     status: 'menu',     // 현재 상태: menu, playing, won, lost, review
     prevStatus: 'playing', // 메뉴에서 돌아올 때 이전 상태를 복구하기 위함
     currentMode: 'dig', // 현재 조작 모드: dig, flag, highlight, chord, pan
+    previousMode: 'dig', // 연쇄 버튼 누르기 전의 직전 기본 모드 (캔버스 조작 시 자동 복구)
     minesLeft: 0,       // HUD에 표시될 남은 지뢰 개수 (깃발 수에 따라 변함)
     hoveredCell: null,  // 마우스/터치가 올려진 현재 셀
+    activeCell: null,   // 탐색으로 선택된 숫자 셀 또는 롱프레스로 선택된 닫힌 셀
     highlightedCells: [], // 강조(투시) 모드에서 밝게 표시된 셀 목록
     activeSprite: null,  // 현재 상호작용 중인 숫자(Sprite) 객체 (단일)
-    highlightedSprites: [] // 탐색 롱프레스 시 다중으로 강조된 숫자(Sprite) 객체 배열
+    highlightedSprites: [], // 탐색 롱프레스 시 다중으로 강조된 숫자(Sprite) 객체 배열
+    inputLockUntil: 0   // 연쇄 오픈 직후 오입력 방지 만료 시각 (performance.now 기준)
 };
 
 // --- Three.js 초기 설정 (Three.js Setup) ---
@@ -108,6 +123,27 @@ function applyCameraRotation(deltaTheta, deltaPhi) {
     offset.applyQuaternion(quatX);
     camera.up.applyQuaternion(quatX);
 
+    camera.position.copy(CAM_STATE.target).add(offset);
+    camera.lookAt(CAM_STATE.target);
+}
+
+function applyCameraPan(deltaX, deltaY) {
+    const camDist = camera.position.distanceTo(CAM_STATE.target);
+    const panSpeed = 0.01 * (camDist / 10);
+    const vRight = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0);
+    const vUp = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 1);
+    const panVector = vRight.multiplyScalar(-deltaX * panSpeed)
+        .add(vUp.multiplyScalar(deltaY * panSpeed));
+    CAM_STATE.target.add(panVector);
+    camera.position.add(panVector);
+    camera.lookAt(CAM_STATE.target);
+}
+
+function applyCameraZoom(zoomFactor) {
+    const offset = camera.position.clone().sub(CAM_STATE.target);
+    const currentDist = offset.length();
+    const newDist = THREE.MathUtils.clamp(currentDist * zoomFactor, CAM_STATE.minDistance, CAM_STATE.maxDistance);
+    offset.normalize().multiplyScalar(newDist);
     camera.position.copy(CAM_STATE.target).add(offset);
     camera.lookAt(CAM_STATE.target);
 }
@@ -225,6 +261,7 @@ const sharedGeometries = new Set([blockGeo, edgesGeo]);
 
 // UI Elements (DOMContentLoaded 이후에 초기화해야 하므로 let으로 선언)
 let elMineCount, elGridDisplay, btnModeDig, btnModeFlag, btnModeHighlight, btnModeChord, btnModePan, btnResume, modal, modalTitle, modalDesc, startMenuOverlay, gameHelpOverlay, elModeDesc;
+let elInfoHud, elInfoMines, elInfoEq, elInfoFlags, elInfoHidden;
 
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -233,6 +270,7 @@ document.addEventListener('DOMContentLoaded', () => {
     btnModeDig = document.getElementById('btn-mode-dig');
     btnModeFlag = document.getElementById('btn-mode-flag');
     btnModeHighlight = document.getElementById('btn-mode-highlight'); // 💡 강조 버튼 추가
+    btnModeChord = document.getElementById('btn-mode-chord'); // 💡 즉시 실행 연쇄 액션 버튼
     btnModePan = document.getElementById('btn-mode-pan'); // 💡 이동 모드 버튼 (상단 let에 통합)
     btnResume = document.getElementById('btn-resume'); // 💡 돌아가기 버튼 추가
     const btnRecenter = document.getElementById('btn-recenter'); // 💡 중앙 정렬 버튼 추가
@@ -242,6 +280,11 @@ document.addEventListener('DOMContentLoaded', () => {
     startMenuOverlay = document.getElementById('start-menu-overlay');
     gameHelpOverlay = document.getElementById('game-help-overlay');
     elModeDesc = document.getElementById('mode-desc-text'); // 💡 하단 동적 설명 컴포넌트 추가
+    elInfoHud = document.getElementById('info-hud');
+    elInfoMines = document.getElementById('info-mines');
+    elInfoEq = document.getElementById('info-eq');
+    elInfoFlags = document.getElementById('info-flags');
+    elInfoHidden = document.getElementById('info-hidden');
     const btnModalReview = document.getElementById('btn-modal-review'); // 💡 복기 버튼 변수 추가
 
 
@@ -304,6 +347,7 @@ document.addEventListener('DOMContentLoaded', () => {
         modal.classList.add('hidden');
         STATE.status = 'review';
         STATE.currentMode = 'highlight'; // 💡 기본값을 탐색으로 설정
+        STATE.previousMode = 'highlight';
 
         // 파기, 깃발, 연쇄파기 조작 숨김 (탐색과 이동만 허용)
         btnModeDig.style.display = 'none';
@@ -321,39 +365,53 @@ document.addEventListener('DOMContentLoaded', () => {
         gameHelpOverlay.classList.add('hidden');
     });
 
-
-    // 💡 각 모드 버튼 클릭 시 상태 변경 (탐색/연쇄 선택은 유지됨 — 사용자가 직접 해제할 때만 초기화)
-    btnModeDig.addEventListener('click', () => {
-        clearHighlight();
-        STATE.currentMode = 'dig';
+    /**
+     * 조작 모드 전환 및 즉시 연쇄 실행 (Spatial Mine 규칙)
+     * - 이동/파기/깃발/탐색 전환 시 기존 탐색 강조와 활성 셀 요약 바를 유지합니다.
+     * - 연쇄는 모드 고정이 아니라 즉시 실행 액션이며, 조건 미충족 시 하단 안내만 표시하고 직전 모드를 보존합니다.
+     */
+    function setMode(mode) {
+        clearTimeout(hintTimeout);
+        if (mode === 'chord') {
+            STATE.currentMode = 'chord';
+            const status = getChordStatus(STATE.activeCell);
+            if (status.canChord) {
+                performChording(STATE.activeCell);
+                return;
+            }
+            updateUI();
+            return;
+        }
+        STATE.currentMode = mode;
+        STATE.previousMode = mode;
         updateUI();
-    });
+    }
 
-    btnModeFlag.addEventListener('click', () => {
-        clearHighlight();
-        STATE.currentMode = 'flag';
+    function revertFromChord() {
+        if (STATE.currentMode !== 'chord') return;
+        STATE.currentMode = STATE.previousMode;
         updateUI();
-    });
+    }
 
-    btnModeHighlight.addEventListener('click', () => {
-        STATE.currentMode = 'highlight';
-        updateUI();
-    });
+    // 💡 각 모드 버튼 클릭 시 탐색 강조를 유지한 채 모드만 전환
+    btnModeDig.addEventListener('click', () => setMode('dig'));
+    btnModeFlag.addEventListener('click', () => setMode('flag'));
+    btnModeHighlight.addEventListener('click', () => setMode('highlight'));
+    btnModePan.addEventListener('click', () => setMode('pan'));
+    btnModeChord.addEventListener('click', () => setMode('chord'));
 
-    btnModePan.addEventListener('click', () => {
-        STATE.currentMode = 'pan';
-        // 💡 이동 모드로 전환해도 탐색/연쇄 선택은 유지
-        updateUI();
-    });
+    // 💡 하단 활성 셀 요약 바 클릭 시 연쇄 조건 충족이면 즉시 연쇄 파기
+    if (elInfoHud) {
+        elInfoHud.addEventListener('click', () => {
+            if (STATE.status !== 'playing') return;
+            const status = getChordStatus(STATE.activeCell);
+            if (status.canChord) {
+                performChording(STATE.activeCell);
+            }
+        });
+    }
 
     btnRecenter.addEventListener('click', fitBoard);
-
-    btnModeChord = document.getElementById('btn-mode-chord');
-    btnModeChord.addEventListener('click', () => {
-        STATE.currentMode = 'chord';
-        // 💡 연쇄 모드로 전환 시 탐색에서 선택한 블록이 그대로 연동됨 (꾹 누르면 즉시 연쇄 파기 가능)
-        updateUI();
-    });
 
     document.querySelectorAll('.diff-btn').forEach(btn => {
         btn.addEventListener('click', (e) => {
@@ -517,7 +575,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    function clearHighlight() {
+    function clearHighlight(skipUI = false) {
         if (STATE.activeSprite || STATE.highlightedSprites.length) focusNumbers([]);
         if (STATE.highlightedCells && STATE.highlightedCells.length > 0) {
             const cellsToUpdate = [...STATE.highlightedCells];
@@ -538,23 +596,26 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             STATE.highlightedSprites = [];
         }
+        STATE.activeCell = null;
+        if (!skipUI) updateUI();
     }
 
     /**
-     * 💡 공통 강조 함수: 숫자(Sprite)를 선택하여 주변 셀을 강조 표시합니다.
-     * 클릭/꾹 누르기 양쪽에서 동일한 로직을 재사용합니다.
+     * 💡 공통 강조 함수: 숫자(Sprite)를 선택하여 주변 셀을 강조 표시하고 하단 요약 바를 갱신합니다.
      */
     function highlightNeighbors(sprite) {
         if (sprite === STATE.activeSprite) return false;
-        clearHighlight();
+        clearHighlight(true);
         STATE.activeSprite = sprite;
+        const cell = sprite.userData.cell;
+        STATE.activeCell = cell;
         focusNumbers([sprite]);
         sprite.scale.set(CONFIG.highlightScale, CONFIG.highlightScale, CONFIG.highlightScale);
         sprite.material.color.setHex(0xd8b4fe); // 💡 기본색에 보라색(퍼플 틴트) 혼합
-        const cell = sprite.userData.cell;
         const neighbors = getNeighbors(cell);
         STATE.highlightedCells = neighbors.filter(n => n.state === 'hidden' || n.state === 'flagged' || n.isMine);
         STATE.highlightedCells.forEach(n => updateCellMaterial(n));
+        updateUI();
         return true;
     }
 
@@ -627,7 +688,7 @@ document.addEventListener('DOMContentLoaded', () => {
      */
     function initGame() {
         clearTimeout(hintTimeout);
-        clearHighlight();
+        clearHighlight(true);
         elapsed = 0;
         startedAt = null;
         displayTime();
@@ -636,9 +697,12 @@ document.addEventListener('DOMContentLoaded', () => {
         STATE.minesLeft = CONFIG.mineCount;
         STATE.safeCellsRemaining = 0;
         STATE.hoveredCell = null;
+        STATE.activeCell = null;
         STATE.highlightedCells = [];
+        STATE.inputLockUntil = 0;
         document.body.style.cursor = 'default';
         STATE.currentMode = 'dig'; // 초기 모드 명시적 설정
+        STATE.previousMode = 'dig';
 
         // 버튼 디스플레이 복구 (복기 모드에서 숨겨졌을 수 있음)
         btnModeDig.style.display = '';
@@ -738,10 +802,10 @@ document.addEventListener('DOMContentLoaded', () => {
             if (cell.state === 'hidden') toggleFlag(cell);
             else updateCellMaterial(cell);
         }
-        revealCell(first);
+        revealCell(first, { bypassLock: true });
         for (const cell of extra) {
             if (cell.state === 'flagged') toggleFlag(cell);
-            revealCell(cell);
+            revealCell(cell, { bypassLock: true });
         }
         if (STATE.status === 'playing' && (flags.length || extra.length)) {
             const hints = [];
@@ -786,20 +850,24 @@ document.addEventListener('DOMContentLoaded', () => {
     /**
      * 💡 BFS 기반 셀 열기 로직.
      * 빈 칸 클릭 시 주변 칸들을 연쇄적으로 탐색하여 엽니다. (재귀 대신 큐 사용으로 스택 오버플로우 방지)
+     * 탐색 중 다른 블록을 파더라도 기존 탐색 강조는 유지하며, 열린 블록만 강조 목록에서 제거합니다.
      */
-    function revealCell(startCell) {
-        if (startCell.state !== 'hidden' || STATE.status !== 'playing') return;
+    function revealCell(startCell, options = {}) {
+        const { bypassLock = false, skipPostSync = false } = options;
+        if (startCell.state !== 'hidden' || STATE.status !== 'playing') return 0;
+        if (!bypassLock && performance.now() < STATE.inputLockUntil) return 0;
 
         // 지뢰를 밟은 경우 즉시 패배 처리
         if (startCell.isMine) {
             startCell.state = 'revealed';
             startCell.mesh.material = MATERIALS.mine.base;
             gameOver(false);
-            return;
+            return 0;
         }
 
         // BFS 탐색 큐 시작
         const queue = [startCell];
+        let actuallyRevealed = 0;
         while (queue.length > 0) {
             const cell = queue.shift();
             if (cell.state !== 'hidden') continue;
@@ -807,6 +875,7 @@ document.addEventListener('DOMContentLoaded', () => {
             cell.state = 'revealed';
             cell.mesh.visible = false; // 격자 큐브를 숨겨 내부를 보이게 함
             STATE.safeCellsRemaining--;
+            actuallyRevealed++;
 
             if (cell.neighborMines > 0) {
                 // 숫자가 있는 칸이면 스프라이트 생성하여 배치
@@ -823,7 +892,31 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
+        if (actuallyRevealed > 0) {
+            // 기존 탐색 강조에서 이미 열린 셀만 제거 (선택된 숫자와 남은 닫힌/깃발 이웃 강조는 유지)
+            if (STATE.highlightedCells.length > 0) {
+                STATE.highlightedCells = STATE.highlightedCells.filter(c => c.state !== 'revealed' || c.isMine);
+            }
+            // 닫힌 블록을 롱프레스해 탐색 중이었는데 그 블록이 열렸다면 강조 해제
+            if (STATE.activeCell && !STATE.activeSprite && STATE.activeCell.state === 'revealed') {
+                clearHighlight(true);
+            }
+            // 새로 생긴 숫자 스프라이트에도 현재 탐색 포커스 투명도 반영
+            if (STATE.activeSprite) {
+                focusNumbers([STATE.activeSprite]);
+            } else if (STATE.highlightedSprites.length > 0) {
+                focusNumbers(STATE.highlightedSprites);
+            }
+            if (!bypassLock && actuallyRevealed > 1) {
+                STATE.inputLockUntil = performance.now() + CONFIG.misclickPreventionDuration;
+            }
+        }
+
         checkWinCondition();
+        if (STATE.status === 'playing' && !skipPostSync) {
+            updateUI();
+        }
+        return actuallyRevealed;
     }
 
     /**
@@ -847,24 +940,60 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     /**
-     * 💡 Chording(한번에 파기) 기능: 
-     * 열려 있는 숫자 칸 주변에 숫만큼의 깃발이 이미 꽂혀 있다면, 나머지 hidden 블록들을 한꺼번에 엽니다.
+     * 선택된 셀의 요약 정보 및 연쇄 파기(Chording) 가능 여부를 계산합니다.
+     */
+    function getChordStatus(cell) {
+        if (!cell || cell.state !== 'revealed' || cell.neighborMines <= 0) {
+            return { visible: false, canChord: false, neighborMines: 0, flaggedCount: 0, hiddenCount: 0 };
+        }
+        const neighbors = getNeighbors(cell);
+        let flaggedCount = 0;
+        let hiddenCount = 0;
+        for (const n of neighbors) {
+            if (n.state === 'flagged') flaggedCount++;
+            else if (n.state === 'hidden') hiddenCount++;
+        }
+        const canChord = STATE.status === 'playing' && flaggedCount === cell.neighborMines && hiddenCount > 0;
+        return {
+            visible: true,
+            canChord,
+            neighborMines: cell.neighborMines,
+            flaggedCount,
+            hiddenCount
+        };
+    }
+
+    /**
+     * 💡 Chording(연쇄 파기) 기능:
+     * 열려 있는 숫자 칸 주변에 숫자만큼의 깃발이 꽂혀 있고 닫힌 칸이 남아 있으면 한꺼번에 엽니다.
      */
     function performChording(cell) {
-        if (cell.state !== 'revealed' || cell.neighborMines === 0) return;
+        const status = getChordStatus(cell);
+        if (!status.canChord) return false;
 
         const neighbors = getNeighbors(cell);
-        const flaggedCount = neighbors.filter(n => n.state === 'flagged').length;
-
-        // 주변 깃발 수가 숫자와 일치할 때만 동작 (전통적인 지뢰찾기 고급 편의 기능)
-        if (flaggedCount === cell.neighborMines) {
-            neighbors.forEach(n => {
-                if (n.state === 'hidden') {
-                    // 🚨 잘못된 깃발이 꽂혀 있었다면 여기서 지뢰를 밟아 게임 오버될 수 있습니다.
-                    revealCell(n);
-                }
-            });
+        let totalRevealed = 0;
+        for (const n of neighbors) {
+            if (STATE.status !== 'playing') break;
+            if (n.state === 'hidden') {
+                // 🚨 잘못된 깃발이 꽂혀 있었다면 여기서 지뢰를 밟아 게임 오버될 수 있습니다.
+                totalRevealed += revealCell(n, { bypassLock: true, skipPostSync: true });
+            }
         }
+
+        if (STATE.status !== 'playing') return true;
+
+        if (totalRevealed > 1) {
+            STATE.inputLockUntil = performance.now() + CONFIG.misclickPreventionDuration;
+        }
+
+        // 연쇄 후 열린 셀 주변에 더 이상 닫힌 이웃이 없으면 강조와 요약 바를 정리
+        const after = getChordStatus(cell);
+        if (STATE.activeCell === cell && after.hiddenCount === 0) {
+            clearHighlight(true);
+        }
+        updateUI();
+        return true;
     }
 
     /**
@@ -937,34 +1066,74 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     /**
-     * 현재 게임 모드(파기, 깃발, 강조 등)에 따라 하단 UI 버튼의 스타일을 동적으로 변경합니다.
+     * 하단 활성 셀 요약 바(#info-hud)와 연쇄 버튼(#btn-mode-chord) 상태를 동기화합니다.
+     */
+    function updateInfoHud() {
+        const status = getChordStatus(STATE.activeCell);
+
+        if (btnModeChord) {
+            btnModeChord.classList.remove('chord-ready', 'chord-disabled', 'active-chord');
+            btnModeChord.classList.add(status.canChord ? 'chord-ready' : 'chord-disabled');
+            btnModeChord.setAttribute?.('aria-disabled', status.canChord ? 'false' : 'true');
+        }
+
+        if (!elInfoHud) return;
+        if (!status.visible) {
+            elInfoHud.classList.add('hidden');
+            elInfoHud.classList.remove('can-chord');
+            return;
+        }
+
+        elInfoHud.classList.remove('hidden');
+        if (elInfoMines) {
+            elInfoMines.textContent = String(status.neighborMines);
+            elInfoMines.style.color = INFO_HUD_NUMBER_COLORS[status.neighborMines] || '#e2e8f0';
+        }
+        if (elInfoEq) {
+            const isMatch = status.flaggedCount === status.neighborMines;
+            elInfoEq.textContent = isMatch ? '=' : '≠';
+            elInfoEq.classList.remove('info-eq-match', 'info-eq-mismatch');
+            elInfoEq.classList.add(isMatch ? 'info-eq-match' : 'info-eq-mismatch');
+        }
+        if (elInfoFlags) elInfoFlags.textContent = String(status.flaggedCount);
+        if (elInfoHidden) elInfoHidden.textContent = String(status.hiddenCount);
+
+        if (status.canChord) elInfoHud.classList.add('can-chord');
+        else elInfoHud.classList.remove('can-chord');
+
+        const summaryLabel = `숫자 ${status.neighborMines}, 주변 깃발 ${status.flaggedCount}, 닫힌 칸 ${status.hiddenCount}`;
+        elInfoHud.setAttribute?.('aria-label', status.canChord ? `${summaryLabel} — 눌러서 연쇄 파기` : summaryLabel);
+    }
+
+    /**
+     * 현재 게임 모드(이동, 파기, 깃발, 탐색) 및 연쇄 가능 상태에 따라 하단 UI를 갱신합니다.
      */
     function updateUI() {
         elMineCount.textContent = STATE.minesLeft;
 
-        // 모든 버튼에서 활성화 스타일(active-*) 제거
-        [btnModeDig, btnModeFlag, btnModeHighlight, btnModeChord, btnModePan].forEach(btn => {
-            btn.classList.remove('active-dig', 'active-flag', 'active-highlight', 'active-chord', 'active-pan');
+        // 모든 기본 모드 버튼에서 활성화 스타일(active-*) 제거
+        [btnModeDig, btnModeFlag, btnModeHighlight, btnModePan].forEach(btn => {
+            btn.classList.remove('active-dig', 'active-flag', 'active-highlight', 'active-pan');
         });
 
-        // 현재 선택된 모드 버튼에만 활성화 스타일 추가
-        if (STATE.currentMode === 'dig') btnModeDig.classList.add('active-dig');
-        else if (STATE.currentMode === 'flag') btnModeFlag.classList.add('active-flag');
-        else if (STATE.currentMode === 'highlight') btnModeHighlight.classList.add('active-highlight');
-        else if (STATE.currentMode === 'chord') btnModeChord.classList.add('active-chord');
-        else if (STATE.currentMode === 'pan') btnModePan.classList.add('active-pan'); // 💡 판(Pan) 모드 시각적 활성화
+        // 연쇄 버튼은 모드 고정이 아니므로 직전 기본 모드(previousMode)를 시각적 활성 상태로 유지
+        const visualMode = STATE.currentMode === 'chord' ? STATE.previousMode : STATE.currentMode;
+        if (visualMode === 'dig') btnModeDig.classList.add('active-dig');
+        else if (visualMode === 'flag') btnModeFlag.classList.add('active-flag');
+        else if (visualMode === 'highlight') btnModeHighlight.classList.add('active-highlight');
+        else if (visualMode === 'pan') btnModePan.classList.add('active-pan');
 
-        // 💡 이동(Pan) 모드는 커스텀 카메라 시스템에서 pointermove 이벤트 내에서 직접 처리됨
+        updateInfoHud();
 
-        // 💡 하단 모드 가이드 설명 동적 갱신
+        // 💡 하단 모드 가이드 설명 동적 갱신 (Spatial Mine 안내 문구)
         const descriptions = {
-            dig: STATE.isFirstClick ? '아무 블록이나 눌러 시작하세요' : '안전한 블록을 눌러 파세요',
-            flag: '블록을 누르면 깃발을 꽂거나 뺍니다',
-            pan: '드래그해서 보드를 옮기세요',
-            highlight: '숫자를 누르거나 블록을 길게 눌러 탐색하세요',
-            chord: '숫자를 선택한 뒤 같은 숫자를 길게 누르세요'
+            dig: STATE.isFirstClick ? '아무 블록이나 눌러 시작하세요' : '블록을 눌러 열기',
+            flag: '블록에 깃발 표시/해제',
+            pan: '드래그로 화면 이동',
+            highlight: '숫자 탭 또는 블록 길게 누르기 (겹친 숫자는 반복 탭)',
+            chord: '탐색으로 숫자를 선택하고 깃발을 맞춘 뒤 눌러 연쇄 파기'
         };
-        elModeDesc.textContent = descriptions[STATE.currentMode];
+        elModeDesc.textContent = descriptions[STATE.currentMode] || '';
     }
 
     // --- 사용자 조작 및 상호작용 (Interaction Logic) ---
@@ -990,57 +1159,66 @@ document.addEventListener('DOMContentLoaded', () => {
      * 클릭/터치 좌표를 기반으로 3D 공간 내의 객체와 상호작용을 처리합니다.
      */
     function handleInteraction(clientX, clientY, isRightClick) {
+        revertFromChord();
+
         // 정규화된 디바이스 좌표(NDC) 계산
         mouse.x = (clientX / window.innerWidth) * 2 - 1;
         mouse.y = -(clientY / window.innerHeight) * 2 + 1;
         raycaster.setFromCamera(mouse, camera);
 
-        // 💡 팬(Pan) 모드 중 캔버스를 단순 클릭하거나 터치하면 어떠한 블록 상호작용 및 모드 전환도 발생하지 않음 (오직 드래그 후 다른 조작 버튼을 눌러야만 해제)
+        // 💡 팬(Pan) 모드 중 캔버스를 단순 클릭하거나 터치하면 어떠한 블록 상호작용 및 모드 전환도 발생하지 않음
         if (STATE.currentMode === 'pan') {
             return;
         }
 
-        // 💡 깃발/파기 모드에서는 숫자를 무시하고 블록에만 레이캐스팅이 집중되도록 처리
-        if (STATE.currentMode !== 'flag' && STATE.currentMode !== 'dig') {
-            // 숫자(Sprite) 객체와의 충돌 검사
-            const spriteIntersects = raycaster.intersectObjects(gridGroup.children, false).filter(hit => hit.object.type === 'Sprite');
-            if (spriteIntersects.length > 0) {
-                let selectedSprite = spriteIntersects[0].object;
+        // 💡 탐색(Highlight) 모드: 첫 번째 닫힌/깃발 블록 앞의 숫자들을 가까운 순서대로 순환 선택
+        if (STATE.currentMode === 'highlight') {
+            const allHits = raycaster.intersectObjects(gridGroup.children, false);
 
-                // 💡 겹쳐진 숫자 처리: 이미 활성화된 숫자가 가장 앞에 있다면 뒤의 숫자를 선택할 수 있게 함
-                if (spriteIntersects.length > 1 && selectedSprite === STATE.activeSprite) {
-                    selectedSprite = spriteIntersects[1].object;
-                }
-
-                const cell = selectedSprite.userData ? selectedSprite.userData.cell : null;
-                if (cell && cell.state === 'revealed') {
-
-                    // 한번에 파기(Chord) 또는 강조(Highlight) 모드 처리
-                    if (STATE.currentMode === 'chord' || STATE.currentMode === 'highlight') {
-                        // 같은 숫자를 다시 클릭한 경우: 파기 수행 대신 선택 해제 (꾹 누르기 방식으로 전환됨)
-                        if (selectedSprite === STATE.activeSprite) {
-                            clearHighlight();
-                            return;
-                        }
-
-                        // 새로운 숫자를 클릭한 경우: 이전 강조를 지우고 새로운 숫자를 확대 강조
-                        // 💡 공통 강조 함수로 중복 로직 제거
-                        highlightNeighbors(selectedSprite);
+            let firstBlockDist = Infinity;
+            for (const hit of allHits) {
+                if (hit.object.type === 'Mesh' && hit.object.visible) {
+                    const c = hit.object.userData && hit.object.userData.cell;
+                    if (c && (c.state === 'hidden' || c.state === 'flagged' || c.isMine)) {
+                        firstBlockDist = typeof hit.distance === 'number' ? hit.distance : 0;
+                        break;
                     }
-                    return;
                 }
             }
-        }
 
-        // 강조/파기 모드 활성화 중에 빈 공간 클릭 시 강조 초기화
-        if (STATE.currentMode === 'highlight' || STATE.currentMode === 'chord') {
+            const visibleSprites = [];
+            for (const hit of allHits) {
+                const hitDist = typeof hit.distance === 'number' ? hit.distance : 0;
+                if (hitDist >= firstBlockDist) break;
+                if (hit.object.type === 'Sprite') {
+                    const c = hit.object.userData && hit.object.userData.cell;
+                    if (c && c.state === 'revealed' && c.neighborMines > 0) {
+                        visibleSprites.push(hit.object);
+                    }
+                }
+            }
+
+            if (visibleSprites.length > 0) {
+                const currentIdx = visibleSprites.indexOf(STATE.activeSprite);
+                // 겹친 숫자가 1개뿐이고 이미 선택 중이면 토글 해제
+                if (visibleSprites.length === 1 && currentIdx === 0) {
+                    clearHighlight();
+                    return;
+                }
+                const nextIdx = currentIdx === -1 ? 0 : (currentIdx + 1) % visibleSprites.length;
+                highlightNeighbors(visibleSprites[nextIdx]);
+                return;
+            }
+
+            // 빈 공간 또는 숫자가 없는 블록 탭 시 선택 해제
             clearHighlight();
             return;
         }
 
-        // --- 일반 블록(Cube Mesh)과의 상호작용 --- (💡 gridGroup 직접 레이캐스트로 배열 재생성 제거)
+        // --- 파기/깃발 모드: 일반 블록(Cube Mesh)과의 상호작용 ---
+        // 빈 공간을 탭해도 기존 탐색 강조는 해제하지 않음 (Spatial Mine 규칙)
         const intersects = raycaster.intersectObjects(gridGroup.children, false)
-            .filter(hit => hit.object.type === 'Mesh' && hit.object.userData.cell && hit.object.userData.cell.state !== 'revealed');
+            .filter(hit => hit.object.type === 'Mesh' && hit.object.visible && hit.object.userData.cell && hit.object.userData.cell.state !== 'revealed');
 
         if (intersects.length > 0) {
             const clickedMesh = intersects[0].object;
@@ -1074,55 +1252,43 @@ document.addEventListener('DOMContentLoaded', () => {
         lastPosY = e.clientY;
 
         if (STATE.status !== 'playing' && STATE.status !== 'review') return;
+        revertFromChord();
         mouseDownPos = { x: e.clientX, y: e.clientY };
         isLongPressing = false;
 
-        // 💡 꾹 누르기(Long Press) 탐색 및 연쇄 지원: 0.3초간 누르고 있으면 액션 발동
-        if (!isMultiTouch && (STATE.currentMode === 'highlight' || STATE.currentMode === 'chord')) {
-            const mode = STATE.currentMode;
-            const selected = STATE.activeSprite;
+        // 💡 꾹 누르기(Long Press) 탐색 지원: 0.3초간 누르고 있으면 닫힌 블록 주변 숫자를 역탐색
+        if (!isMultiTouch && STATE.currentMode === 'highlight') {
             longPressTimer = setTimeout(() => {
-                if (mode !== STATE.currentMode || isMultiTouch || !mouseDown) return;
+                if (STATE.currentMode !== 'highlight' || isMultiTouch || !mouseDown) return;
                 if (STATE.status !== 'playing' && STATE.status !== 'review') return;
                 isLongPressing = true;
                 mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
                 mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
                 raycaster.setFromCamera(mouse, camera);
 
-                if (mode === 'chord') {
-                    if (selected && selected === STATE.activeSprite && raycaster.intersectObject(selected).length) {
-                        performChording(selected.userData.cell);
-                        clearHighlight();
-                    }
-                    return;
-                }
-
-                // 💡 탐색 모드 롱프레스: 숫자 뒤에 위치한 블록이라도 명확하게 찾아서 선택 우선순위를 부여함
-                let intersects = raycaster.intersectObjects(gridGroup.children, false);
+                // 💡 탐색 모드 롱프레스: 숫자 뒤에 위치한 닫힌/깃발 블록이라도 우선 선택
+                const intersects = raycaster.intersectObjects(gridGroup.children, false);
                 let targetBlockHit = null;
                 let targetSpriteHit = null;
 
-                // 레이캐스팅된 모든 객체 중, 가장 가까운 유효 타겟(안 풀린 블럭 / 숫자)을 각각 탐색
-                for (let hit of intersects) {
-                    if (!targetBlockHit && hit.object.type === 'Mesh') {
+                for (const hit of intersects) {
+                    if (!targetBlockHit && hit.object.type === 'Mesh' && hit.object.visible) {
                         const c = hit.object.userData.cell;
-                        // 이미 파인(revealed) 블록의 Mesh가 잡히더라도 무시하고 뒤쪽의 안 풀린 블록(hidden/flagged)을 찾음
                         if (c && (c.state === 'hidden' || c.state === 'flagged')) {
                             targetBlockHit = hit;
                         }
                     }
                     if (!targetSpriteHit && hit.object.type === 'Sprite') {
-                        // 이미 선택된 숫자를 한 번 더 잡는 것은 무시
                         if (hit.object !== STATE.activeSprite) {
                             targetSpriteHit = hit;
                         }
                     }
                 }
 
-                // 💡 판단: 숫자가 앞에 있더라도 안 풀린 블록이 같이 감지되면 블록을 무조건 우선 선택("숫자 무시하고 블럭 선택")
                 if (targetBlockHit) {
                     const cell = targetBlockHit.object.userData.cell;
-                    clearHighlight();
+                    clearHighlight(true);
+                    STATE.activeCell = cell;
                     const neighbors = getNeighbors(cell);
                     const numberNeighbors = neighbors.filter(n => n.state === 'revealed' && n.neighborMines > 0 && n.sprite);
 
@@ -1137,8 +1303,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     // 💡 선택된 기준(안 풀린 블록) 시각적 하이라이트 적용
                     STATE.highlightedCells = [cell];
                     updateCellMaterial(cell);
+                    updateUI();
                 } else if (targetSpriteHit) {
-                    // 허공이나 풀린 블록 허점 클릭 방지, 만약 숫자만 덩그러니 있다면 숫자 롱프레스도 일반 터치처럼 지원
                     const sprite = targetSpriteHit.object;
                     if (sprite.userData && sprite.userData.cell) {
                         highlightNeighbors(sprite);
@@ -1164,15 +1330,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (prevPinchDist > 0) {
                 // 거리가 멀어지면 zoomFactor < 1 (확대), 가까워지면 > 1 (축소)
-                const zoomFactor = prevPinchDist / curPinchDist;
-
-                const offset = camera.position.clone().sub(CAM_STATE.target);
-                const currentDist = offset.length();
-                let newDist = THREE.MathUtils.clamp(currentDist * zoomFactor, CAM_STATE.minDistance, CAM_STATE.maxDistance);
-
-                offset.normalize().multiplyScalar(newDist);
-                camera.position.copy(CAM_STATE.target).add(offset);
-                camera.lookAt(CAM_STATE.target);
+                applyCameraZoom(prevPinchDist / curPinchDist);
             }
             prevPinchDist = curPinchDist;
             return; // 핀치 줌 중에는 다른 회전/이동 무시
@@ -1190,15 +1348,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 if (STATE.currentMode === 'pan') {
                     // ✋ 상하좌우 이동 (Panning)
-                    const camDist = camera.position.distanceTo(CAM_STATE.target);
-                    const panSpeed = 0.01 * (camDist / 10);
-                    const vRight = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0);
-                    const vUp = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 1);
-                    const panVector = vRight.multiplyScalar(-moveX * panSpeed)
-                        .add(vUp.multiplyScalar(moveY * panSpeed));
-                    CAM_STATE.target.add(panVector);
-                    camera.position.add(panVector);
-                    camera.lookAt(CAM_STATE.target);
+                    applyCameraPan(moveX, moveY);
                 } else {
                     // 🔄 회전 (Rotation) - 관성 없이 즉각적으로 반영
                     const rotateSpeed = 0.005;
@@ -1284,9 +1434,9 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        // 꾹 누르고 있었다면 터치 무시 및 표시 해제 (단, 강조 모드일 때는 유지)
+        // 꾹 누르고 있었다면 터치 무시 및 표시 해제 (단, 탐색 모드일 때는 유지)
         if (isLongPressing) {
-            if (STATE.currentMode !== 'highlight' && STATE.currentMode !== 'chord') {
+            if (STATE.currentMode !== 'highlight') {
                 clearHighlight();
             }
             isLongPressing = false;
@@ -1312,22 +1462,62 @@ document.addEventListener('DOMContentLoaded', () => {
             longPressTimer = null;
         }
         isLongPressing = false;
-        clearHighlight();
     });
 
     // 💡 마우스 휠을 이용한 확대/축소 (Zoom)
     window.addEventListener('wheel', (e) => {
-        const offset = camera.position.clone().sub(CAM_STATE.target);
-        const currentDist = offset.length();
-
         // 휠 방향에 따라 거리 조절 (부드러운 비율 기반)
-        const zoomFactor = e.deltaY > 0 ? 1.1 : 0.9;
-        let newDist = THREE.MathUtils.clamp(currentDist * zoomFactor, CAM_STATE.minDistance, CAM_STATE.maxDistance);
-
-        offset.normalize().multiplyScalar(newDist);
-        camera.position.copy(CAM_STATE.target).add(offset);
-        camera.lookAt(CAM_STATE.target);
+        applyCameraZoom(e.deltaY > 0 ? 1.1 : 0.9);
     }, { passive: true });
+
+    // 💡 키보드 조작 지원 (Spatial Mine 기준: 숫자키 1~5 모드/연쇄, 방향키 회전/이동, =/- 줌, Esc 선택 해제)
+    window.addEventListener('keydown', (e) => {
+        if (STATE.status !== 'playing' && STATE.status !== 'review') return;
+        if (gameHelpOverlay && !gameHelpOverlay.classList.contains('hidden')) return;
+        if (modal && !modal.classList.contains('hidden')) return;
+
+        const tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+        if (e.key === '1') {
+            setMode('pan');
+        } else if (e.key === '2' && STATE.status === 'playing') {
+            setMode('dig');
+        } else if (e.key === '3' && STATE.status === 'playing') {
+            setMode('flag');
+        } else if (e.key === '4') {
+            setMode('highlight');
+        } else if (e.key === '5' && STATE.status === 'playing') {
+            setMode('chord');
+        } else if (e.key === 'Escape') {
+            if (STATE.activeCell || STATE.activeSprite || STATE.highlightedCells.length > 0) {
+                clearHighlight();
+            }
+        } else if (e.key === '=' || e.key === '+') {
+            e.preventDefault();
+            applyCameraZoom(0.9);
+        } else if (e.key === '-' || e.key === '_') {
+            e.preventDefault();
+            applyCameraZoom(1.1);
+        } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+            e.preventDefault();
+            revertFromChord();
+            const isPan = STATE.currentMode === 'pan';
+            if (isPan) {
+                const panStep = 28;
+                if (e.key === 'ArrowLeft') applyCameraPan(panStep, 0);
+                else if (e.key === 'ArrowRight') applyCameraPan(-panStep, 0);
+                else if (e.key === 'ArrowUp') applyCameraPan(0, panStep);
+                else if (e.key === 'ArrowDown') applyCameraPan(0, -panStep);
+            } else {
+                const rotStep = 0.12;
+                if (e.key === 'ArrowLeft') applyCameraRotation(rotStep, 0);
+                else if (e.key === 'ArrowRight') applyCameraRotation(-rotStep, 0);
+                else if (e.key === 'ArrowUp') applyCameraRotation(0, rotStep);
+                else if (e.key === 'ArrowDown') applyCameraRotation(0, -rotStep);
+            }
+        }
+    });
 
     // 화면 크기 변경 시 대응
     window.addEventListener('resize', () => {

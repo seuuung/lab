@@ -116,6 +116,7 @@
                     <p>✋ <b>이동</b>을 선택하고 드래그하면 화면에서 보드의 위치가 바뀝니다. 이 모드에서는 블록을 눌러도 열리지 않습니다.</p>
                     <p>어느 모드에서든 마우스 휠을 돌리거나 두 손가락을 벌리고 오므려 <b>확대·축소</b>할 수 있습니다.</p>
                     <p>🎯 <b>중앙 정렬</b>을 누르면 진행 상황은 그대로 두고 보드의 위치와 각도, 확대 비율을 처음 상태로 되돌립니다.</p>
+                    <p>PC에서는 키보드 <b>1~5</b>(이동·파기·깃발·탐색·연쇄), <b>방향키</b>(회전/이동), <b>= / -</b>(확대·축소), <b>Esc</b>(선택 해제)도 사용할 수 있습니다.</p>
                 </details>
 
                 <details>
@@ -126,15 +127,16 @@
                 </details>
 
                 <details>
-                    <summary>탐색과 겹친 숫자 선택</summary>
-                    <p>🔍 <b>탐색</b>에서 숫자를 누르면 해당 숫자가 커지고 주변의 닫힌 블록과 깃발이 강조됩니다. 반대로 닫힌 블록을 0.3초간 길게 누르면 그 블록과 이웃한 숫자가 강조됩니다.</p>
-                    <p>탐색과 연쇄 모드에서 선택한 숫자를 다시 짧게 누르면 선택이 풀립니다. 숫자가 겹쳐 있으면 앞 숫자를 다시 눌러 바로 뒤 숫자를 선택할 수 있습니다. 빈 공간을 누르면 강조가 사라집니다.</p>
+                    <summary>탐색·요약 바와 겹친 숫자 선택</summary>
+                    <p>🔍 <b>탐색</b>에서 숫자를 누르면 해당 숫자가 커지고 주변의 닫힌 블록과 깃발이 보라색으로 강조되며, 하단에 <b>활성 셀 요약 바(💣 숫자 · 🚩 깃발 수 · 🟦 닫힌 칸 수)</b>가 나타납니다.</p>
+                    <p>반대로 닫힌 블록을 0.3초간 길게 누르면 그 블록에 닿는 주변 숫자들을 역으로 확인할 수 있습니다. 숫자가 겹쳐 있으면 같은 위치를 다시 눌러 앞쪽부터 순서대로 순환 선택하며, 단일 숫자를 다시 누르거나 빈 공간을 누르면 강조가 해제됩니다.</p>
+                    <p><b>탐색 선택은 파기·깃발·이동 모드로 바꿔도 유지됩니다.</b> 탐색으로 후보를 본 뒤 바로 깃발을 꽂거나 안전한 칸을 열 수 있으며, 파여진 칸의 강조만 자동으로 사라집니다.</p>
                 </details>
 
                 <details>
-                    <summary>연쇄 파기로 여러 블록 열기</summary>
-                    <p>⚡ <b>연쇄</b>에서 주변 깃발 수가 표시된 숫자와 같은지 확인하세요. 숫자를 한 번 눌러 선택한 뒤 <b>같은 숫자를 0.3초간 길게</b> 누르면 깃발이 없는 주변 블록이 한꺼번에 열립니다.</p>
-                    <p>탐색에서 선택한 숫자는 연쇄로 바꿔도 유지됩니다. 깃발 수가 맞지 않으면 열리지 않습니다.</p>
+                    <summary>연쇄 파기로 여러 블록 한꺼번에 열기</summary>
+                    <p>탐색으로 숫자를 선택한 상태에서 주변 깃발 수가 표시된 숫자와 같아지고 닫힌 칸이 남아 있으면, 하단의 ⚡ <b>연쇄</b> 버튼이 주황색으로 빛나고 요약 바의 비교 표시가 초록색(<b>=</b>)으로 바뀝니다.</p>
+                    <p>이때 ⚡ <b>연쇄</b> 버튼이나 <b>하단 요약 바</b>를 한 번 누르면 깃발이 없는 주변 블록이 한꺼번에 열립니다.</p>
                     <p class="help-warning"><b>깃발 위치를 꼭 확인하세요.</b> 개수만 맞고 위치가 틀리면 지뢰가 열려 패배할 수 있습니다.</p>
                 </details>
 
@@ -186,14 +188,34 @@
             </div>
         </div>
 
-        <!-- 하단 컨트롤: 조작 모드 선택 및 간단 설명 -->
+        <!-- 하단 컨트롤: 활성 셀 요약 바(InfoHud), 조작 모드 바, 모드 설명 -->
         <div class="hud-bottom">
+            <button id="info-hud" class="info-hud interactive hidden" type="button" aria-live="polite">
+                <span class="info-item" title="선택한 숫자">
+                    <span aria-hidden="true">💣</span>
+                    <b id="info-mines">0</b>
+                </span>
+                <span id="info-eq" class="info-eq info-eq-mismatch" aria-hidden="true">≠</span>
+                <span class="info-item" title="주변 깃발 수">
+                    <span aria-hidden="true">🚩</span>
+                    <b id="info-flags">0</b>
+                </span>
+                <span class="info-item info-hidden-wrap" title="남은 닫힌 칸 수">
+                    <svg class="info-cube-icon" viewBox="0 0 20 24" width="18" height="22" aria-hidden="true">
+                        <polygon points="10,1 19,7 10,13 1,7" fill="#3b82f6" stroke="rgba(255,255,255,0.35)" stroke-width="1"/>
+                        <polygon points="1,7 10,13 10,23 1,17" fill="#326fd1" stroke="rgba(255,255,255,0.35)" stroke-width="1"/>
+                        <polygon points="10,13 19,7 19,17 10,23" fill="#295bac" stroke="rgba(255,255,255,0.35)" stroke-width="1"/>
+                    </svg>
+                    <b id="info-hidden">0</b>
+                </span>
+            </button>
+
             <div id="mode-bar" class="glass-panel flex interactive">
-                <button id="btn-mode-pan" class="mode-btn">✋ 이동</button>
-                <button id="btn-mode-dig" class="mode-btn active-dig">⛏️ 파기</button>
-                <button id="btn-mode-flag" class="mode-btn">🚩 깃발</button>
-                <button id="btn-mode-highlight" class="mode-btn">🔍 탐색</button>
-                <button id="btn-mode-chord" class="mode-btn">⚡ 연쇄</button>
+                <button id="btn-mode-pan" class="mode-btn" type="button">✋ 이동</button>
+                <button id="btn-mode-dig" class="mode-btn active-dig" type="button">⛏️ 파기</button>
+                <button id="btn-mode-flag" class="mode-btn" type="button">🚩 깃발</button>
+                <button id="btn-mode-highlight" class="mode-btn" type="button">🔍 탐색</button>
+                <button id="btn-mode-chord" class="mode-btn chord-disabled" type="button">⚡ 연쇄</button>
             </div>
 
             <!-- 동작 안내 가이드 (동적 텍스트 적용) -->

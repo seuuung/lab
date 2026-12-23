@@ -358,9 +358,75 @@ canvas {
 
 .hud-bottom {
     display: flex;
-    flex-direction: column-reverse;
+    flex-direction: column;
     align-items: center;
     gap: 8px;
+}
+
+/* 활성 셀 요약 바 (Spatial Mine InfoHud 스타일) */
+.info-hud {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 44px;
+    padding: 6px 20px;
+    border-radius: 9999px;
+    background: rgba(15, 23, 42, 0.86);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1.5px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    color: #f8fafc;
+    font-variant-numeric: tabular-nums;
+    cursor: default;
+    transition: transform 0.18s ease, border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    touch-action: manipulation;
+}
+
+.info-hud.can-chord {
+    cursor: pointer;
+    border-color: rgba(16, 185, 129, 0.85);
+    box-shadow: 0 0 16px rgba(16, 185, 129, 0.35), 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+.info-hud.can-chord:hover {
+    background: rgba(15, 23, 42, 0.96);
+    transform: translateY(-1px);
+}
+
+.info-hud.can-chord:active {
+    transform: scale(0.96);
+}
+
+.info-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 1.15rem;
+    font-weight: 800;
+}
+
+.info-hidden-wrap {
+    margin-left: 6px;
+}
+
+.info-eq {
+    font-size: 1.1rem;
+    font-weight: 900;
+    line-height: 1;
+}
+
+.info-eq-match {
+    color: #10b981;
+}
+
+.info-eq-mismatch {
+    color: #ef4444;
+}
+
+.info-cube-icon {
+    flex-shrink: 0;
 }
 
 #mode-bar {
@@ -371,10 +437,11 @@ canvas {
 
 #mode-desc-text {
     text-align: center;
-    font-size: 0.875rem;
+    font-size: 0.85rem;
     color: #e2e8f0;
-    line-height: 1.5;
+    line-height: 1.45;
     word-break: keep-all;
+    white-space: pre-line;
     text-shadow: 0 1px 4px #000;
 }
 
@@ -576,57 +643,73 @@ input:checked+.slider:before {
     opacity: 1;
 }
 
-/* 활성화된 모드별 강조 효과 */
+/* 활성화된 모드별 강조 효과 (Spatial Mine 컬러 팔레트 동기화) */
 .mode-btn.active-pan {
-    background: #14b8a6;
-    /* 에메랄드(청록)색 */
+    background: #0f766e;
     color: white;
-    border-color: #5eead4;
-    transform: scale(1.05);
+    border-color: rgba(255, 255, 255, 0.5);
+    transform: scale(1.04);
     opacity: 1;
     z-index: 2;
-    box-shadow: 0 4px 12px rgba(20, 184, 166, 0.4);
+    box-shadow: 0 4px 12px rgba(15, 118, 110, 0.45);
 }
 
 .mode-btn.active-dig {
-    background: #3b82f6;
+    background: #1d4ed8;
     color: white;
-    border-color: #93c5fd;
-    transform: scale(1.05);
-    /* 현재 선택된 모드를 살짝 크게 표시 */
+    border-color: rgba(255, 255, 255, 0.5);
+    transform: scale(1.04);
     opacity: 1;
     z-index: 2;
-    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+    box-shadow: 0 4px 12px rgba(29, 78, 216, 0.45);
 }
 
 .mode-btn.active-flag {
     background: #eab308;
     color: #422006;
-    border-color: #fef08a;
-    transform: scale(1.05);
+    border-color: rgba(255, 255, 255, 0.65);
+    transform: scale(1.04);
     opacity: 1;
     z-index: 2;
-    box-shadow: 0 4px 12px rgba(234, 179, 8, 0.4);
+    box-shadow: 0 4px 12px rgba(234, 179, 8, 0.45);
 }
 
 .mode-btn.active-highlight {
-    background: #a855f7;
+    background: #7e22ce;
     color: white;
-    border-color: #d8b4fe;
-    transform: scale(1.05);
+    border-color: rgba(255, 255, 255, 0.5);
+    transform: scale(1.04);
     opacity: 1;
     z-index: 2;
-    box-shadow: 0 4px 12px rgba(168, 85, 247, 0.4);
+    box-shadow: 0 4px 12px rgba(126, 34, 206, 0.45);
 }
 
-.mode-btn.active-chord {
-    background: #f97316;
+/* 연쇄(Chord) 즉시 실행 액션 버튼 상태 */
+.mode-btn.chord-disabled {
+    background: rgba(51, 65, 85, 0.42);
+    color: #cbd5e1;
+    border-color: transparent;
+    opacity: 0.72;
+    box-shadow: none;
+}
+
+.mode-btn.chord-disabled:hover {
+    background: rgba(71, 85, 105, 0.6);
+    opacity: 0.9;
+}
+
+.mode-btn.chord-ready {
+    background: #c2410c;
     color: white;
-    border-color: #fed7aa;
-    transform: scale(1.05);
+    border-color: rgba(255, 255, 255, 0.72);
+    transform: scale(1.04);
     opacity: 1;
     z-index: 2;
-    box-shadow: 0 4px 12px rgba(249, 115, 22, 0.4);
+    box-shadow: 0 0 16px rgba(194, 65, 12, 0.65), 0 4px 12px rgba(194, 65, 12, 0.4);
+}
+
+.mode-btn.chord-ready:hover {
+    background: #ea580c;
 }
 
 /* 승리/패배 상태별 메시지 스타일 변형 */
@@ -740,6 +823,7 @@ input:checked+.slider:before {
 @media (orientation: landscape) and (max-height: 540px) {
     #ui-layer { flex-direction: row; align-items: center; }
     .hud-top { flex-direction: column; gap: 12px; }
+    #info-hud { position: absolute; left: 50%; transform: translateX(-50%); top: max(8px, env(safe-area-inset-top)); }
     #mode-bar { flex-direction: column; width: 74px; }
     #mode-desc-text { position: absolute; left: 28%; right: 18%; bottom: max(6px, env(safe-area-inset-bottom)); }
 }
