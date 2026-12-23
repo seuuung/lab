@@ -218,21 +218,7 @@
                 controls = new THREE.PointerLockControls(camera, document.body);
                 scene.add(controls.getObject());
 
-                startButton.addEventListener('click', () => controls.lock());
-                controls.addEventListener('lock', () => {
-                    beginRound();
-                    blocker.style.display = 'none';
-                    crosshair.style.display = 'block';
-                });
-                controls.addEventListener('unlock', () => {
-                    if (!gameEnded) {
-                        gameStarted = false;
-                        blocker.style.display = 'flex';
-                        crosshair.style.display = 'none';
-                        startButton.firstChild.textContent = '계속하기 ';
-                    }
-                });
-
+                setupDesktopControls(startButton, blocker, crosshair);
                 document.addEventListener('keydown', onKeyDown);
                 document.addEventListener('keyup', onKeyUp);
                 document.addEventListener('mousedown', (e) => {
@@ -417,12 +403,7 @@
                 const deltaX = e.clientX - lastLook.x;
                 const deltaY = e.clientY - lastLook.y;
                 lastLook = { x: e.clientX, y: e.clientY };
-                const euler = new THREE.Euler(0, 0, 0, 'YXZ');
-                euler.setFromQuaternion(camera.quaternion);
-                euler.y -= deltaX * 0.008;
-                euler.x -= deltaY * 0.008;
-                euler.x = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, euler.x));
-                camera.quaternion.setFromEuler(euler);
+                rotateView(deltaX, deltaY, 0.008);
             });
             lookZone.addEventListener('pointerup', stopLooking);
             lookZone.addEventListener('pointercancel', stopLooking);
@@ -433,10 +414,99 @@
             });
         }
 
+        function rotateView(dx, dy, sensitivity) {
+            const euler = new THREE.Euler(0, 0, 0, 'YXZ');
+            euler.setFromQuaternion(camera.quaternion);
+            euler.y -= dx * sensitivity;
+            euler.x = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, euler.x - dy * sensitivity));
+            camera.quaternion.setFromEuler(euler);
+        }
+
+        function setupDesktopControls(startButton, blocker, crosshair) {
+            const canvas = renderer.domElement;
+            const hint = document.getElementById('drag-hint');
+            let pausedAt = null;
+            let pending = false;
+            let dragging = null;
+            let useDrag = false;
+
+            function start(drag) {
+                pending = false;
+                useDrag = drag;
+                if (pausedAt !== null && startTime !== null) startTime += Date.now() - pausedAt;
+                pausedAt = null;
+                if (!gameStarted) beginRound();
+                blocker.style.display = 'none';
+                crosshair.style.display = 'block';
+                hint.hidden = !drag;
+                startButton.blur();
+            }
+
+            function pause() {
+                if (!gameStarted || gameEnded) return;
+                gameStarted = false;
+                pausedAt = Date.now();
+                dragging = null;
+                moveForward = moveBackward = moveLeft = moveRight = false;
+                blocker.style.display = 'flex';
+                crosshair.style.display = 'none';
+                hint.hidden = true;
+                startButton.firstChild.textContent = '계속하기 ';
+            }
+
+            // 브라우저마다 잠금 실패를 이벤트 또는 Promise 거부로 알린다.
+            function fallback() {
+                if (pending) start(true);
+            }
+
+            document.addEventListener('pointerlockerror', fallback);
+            controls.addEventListener('lock', () => start(false));
+            controls.addEventListener('unlock', pause);
+            startButton.addEventListener('click', () => {
+                if (pending || gameStarted || gameEnded) return;
+                if (useDrag || !document.body.requestPointerLock) return start(true);
+                pending = true;
+                try {
+                    // Three.js r128의 lock()은 거부된 Promise를 반환하지 않는다.
+                    document.body.requestPointerLock()?.catch(fallback);
+                } catch {
+                    fallback();
+                }
+            });
+
+            document.addEventListener('keydown', e => {
+                if (useDrag && e.key === 'Escape') pause();
+            });
+            canvas.addEventListener('pointerdown', e => {
+                if (!useDrag || !gameStarted || gameEnded || e.button !== 0 || dragging) return;
+                dragging = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+                canvas.setPointerCapture(e.pointerId);
+            });
+            canvas.addEventListener('pointermove', e => {
+                if (dragging?.id !== e.pointerId || gameEnded) return;
+                const dx = e.clientX - dragging.x;
+                const dy = e.clientY - dragging.y;
+                if (!dragging.moved && Math.hypot(dx, dy) < 4) return;
+                dragging.moved = true;
+                dragging.x = e.clientX;
+                dragging.y = e.clientY;
+                rotateView(dx, dy, 0.005);
+            });
+            canvas.addEventListener('pointerup', e => {
+                if (dragging?.id !== e.pointerId) return;
+                if (!dragging.moved && gameStarted && !gameEnded) handleMarkerAction();
+                dragging = null;
+            });
+            canvas.addEventListener('lostpointercapture', e => {
+                if (dragging?.id === e.pointerId) dragging = null;
+            });
+        }
+
         function startTimer() {
             if (!startTime) {
                 startTime = Date.now();
                 timerInterval = setInterval(() => {
+                    if (!gameStarted) return;
                     const elapsed = Math.floor((Date.now() - startTime) / 1000);
                     const m = String(Math.floor(elapsed / 60)).padStart(2, '0');
                     const s = String(elapsed % 60).padStart(2, '0');
@@ -631,7 +701,10 @@
             document.getElementById('result-title').textContent = escaped ? '탈출 성공!' : '괴물에게 잡혔어요';
             document.getElementById('result-description').textContent = escaped ? '길을 찾아 미로를 빠져나왔습니다.' : '다음에는 흔적을 남기며 다른 길을 찾아보세요.';
             document.getElementById('win-screen').classList.toggle('caught', !escaped);
-            if (!isMobile) controls.unlock();
+            if (!isMobile) {
+                document.getElementById('drag-hint').hidden = true;
+                if (controls.isLocked) controls.unlock();
+            }
             document.getElementById('mobile-ui').style.display = 'none';
             resetMobileInput();
             document.getElementById('crosshair').style.display = 'none';

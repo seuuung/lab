@@ -223,10 +223,10 @@ html, body {
     .overlay {
         align-items: flex-end;
         justify-content: center;
-        padding: 15px 0 max(20px, env(safe-area-inset-bottom));
+        padding: calc(max(16px, env(safe-area-inset-top)) + 54px) 0 max(20px, env(safe-area-inset-bottom));
         background-position: 48% center;
     }
-    .overlay-card { max-width: 380px; padding: 20px; border-radius: 24px; }
+    .overlay-card { margin-top: auto; max-width: 380px; padding: 20px; border-radius: 24px; }
     .overlay h1 { font-size: clamp(42px, 14vw, 64px); }
     .overlay p { margin: 12px 0; font-size: 13px; }
     .how-to { margin: 14px 0; }
@@ -236,6 +236,7 @@ html, body {
 
 @media (max-height: 620px) {
     .overlay { align-items: flex-start; }
+    .overlay-card { margin-top: 0; }
     .overlay-card { padding: 14px; }
     .overlay h1 { font-size: 34px; }
     .overlay p { margin: 5px 0; }

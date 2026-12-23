@@ -16,7 +16,7 @@
     <meta name="theme-color" content="#101c25">
     <meta name="description" content="출구만 찾는 탐험 모드와 괴물을 피해 탈출하는 추격 모드를 즐기는 3D 미로 게임">
     <title>Maze Runner — 미로 탐험</title>
-    <link rel="stylesheet" href="style.css?v=4">
+    <link rel="stylesheet" href="style.css?v=5">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/PointerLockControls.js"></script>
 </head>
@@ -31,6 +31,7 @@
         <span>실험실 홈</span>
     </a>
 
+    <p id="drag-hint" role="status" hidden>드래그로 회전 · 클릭으로 마커 · Esc로 일시정지</p>
     <div id="crosshair">
         <div class="ch-line horizontal"></div>
         <div class="ch-line vertical"></div>
@@ -103,7 +104,7 @@
     </div>
 
     <script src="chase_rules.js"></script>
-    <script src="game.js?v=6"></script>
+    <script src="game.js?v=7"></script>
 </body>
 
 </html>

@@ -700,7 +700,7 @@ console.log('\n▶ [4/5] Testing maze_escape WebGL DPR & Extreme Resize...');
     }
 
     class MockGroup {
-        constructor() { this.children = []; }
+        constructor() { this.children = []; this.position = new MockVector3(); this.rotation = new MockVector3(); }
         add(c) { this.children.push(c); }
         remove(c) { this.children = this.children.filter(x => x !== c); }
     }
@@ -742,6 +742,10 @@ console.log('\n▶ [4/5] Testing maze_escape WebGL DPR & Extreme Resize...');
         MeshBasicMaterial: class { dispose() {} },
         MeshStandardMaterial: class { dispose() {} },
         CanvasTexture: class { constructor() { this.repeat = { set: () => {} }; } dispose() {} },
+        SpriteMaterial: class {},
+        Sprite: class {
+            constructor() { this.position = new MockVector3(); this.scale = new MockVector3(); }
+        },
         Mesh: class {
             constructor(geo, mat) {
                 this.geometry = geo; this.material = mat;
@@ -768,6 +772,7 @@ console.log('\n▶ [4/5] Testing maze_escape WebGL DPR & Extreme Resize...');
 
     const listeners = {};
     const mockWindow = {
+        MazeChaseRules: require('../game/maze_escape/chase_rules.js'),
         innerWidth: 800,
         innerHeight: 600,
         devicePixelRatio: 1.5,
@@ -780,14 +785,20 @@ console.log('\n▶ [4/5] Testing maze_escape WebGL DPR & Extreme Resize...');
     };
 
     const mockElement = () => ({
+        firstChild: { textContent: '' },
+        classList: { toggle() {}, add() {}, remove() {} },
+        setAttribute() {},
         style: {},
         addEventListener: () => {},
         innerText: '',
         appendChild: () => {}
     });
 
+    const elements = {};
+    const modes = ['explore', 'chase'].map(mode => ({ ...mockElement(), dataset: { mode } }));
     const mockDocument = {
-        getElementById: () => mockElement(),
+        querySelectorAll: selector => selector === '.mode-option' ? modes : [],
+        getElementById: id => elements[id] ||= mockElement(),
         addEventListener: (event, handler) => {
             if (!listeners[event]) listeners[event] = [];
             listeners[event].push(handler);
@@ -798,6 +809,7 @@ console.log('\n▶ [4/5] Testing maze_escape WebGL DPR & Extreme Resize...');
                 fillRect: () => {},
                 strokeRect: () => {},
                 beginPath: () => {},
+                arc: () => {}, fill: () => {}, fillText: () => {},
                 moveTo: () => {},
                 lineTo: () => {},
                 stroke: () => {},

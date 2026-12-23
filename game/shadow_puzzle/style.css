@@ -52,8 +52,8 @@ body {
     align-items: center;
     justify-content: center;
     gap: 6px;
-    height: 40px;
-    min-height: 40px;
+    height: 44px;
+    min-height: 44px;
     padding: 0 12px;
     background: rgba(15, 23, 42, 0.85);
     backdrop-filter: blur(16px);
@@ -85,9 +85,9 @@ body {
 
 /* 원형 아이콘 버튼 */
 .icon-btn {
-    width: 40px;
-    height: 40px;
-    min-width: 40px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
     padding: 0;
     border-radius: 50%;
 }
@@ -106,8 +106,7 @@ body {
 /* 힌트 버튼 (아이콘 + 글씨) */
 .hint-btn {
     padding: 0 12px;
-    height: 40px;
-    min-width: unset;
+    min-width: 44px;
     border-radius: 9999px;
     display: inline-flex;
     align-items: center;
@@ -151,6 +150,8 @@ body {
 }
 
 /* 💡 목표 형상 힌트 프리뷰 카드 */
+#close-hint-btn { min-width: 44px; min-height: 44px; }
+
 .hint-card-panel {
     position: fixed;
     top: max(54px, calc(env(safe-area-inset-top, 0px) + 52px));
@@ -372,17 +373,9 @@ body {
     }
 
     .top-btn {
-        height: 36px;
-        min-height: 36px;
         font-size: 11.5px;
         padding: 0 8px;
         gap: 4px;
-    }
-
-    .icon-btn {
-        width: 36px;
-        height: 36px;
-        min-width: 36px;
     }
 
     .proximity-meter-container {
@@ -390,7 +383,7 @@ body {
     }
 
     .hint-card-panel {
-        top: max(48px, calc(env(safe-area-inset-top, 0px) + 44px));
+        top: calc(max(8px, env(safe-area-inset-top)) + 48px);
         padding: 8px 12px;
     }
 
