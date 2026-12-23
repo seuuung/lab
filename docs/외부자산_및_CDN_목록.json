@@ -1,0 +1,102 @@
+{
+  "schema_version": "1.0.0",
+  "updated": "2026-12-23",
+  "baseline_commit": "2619f02",
+  "external_cdns": [
+    {
+      "name": "Three.js r128",
+      "url": "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js",
+      "integrity": "sha512-dLxUelApnYxpLt6K2iomGngnHO83iUvZytA3YjDUCjT0HDOHKXnVYdf3hU4JjM8uEhxf9nD1/ey98U3t2vZ0qQ==",
+      "crossorigin": "anonymous",
+      "referrerpolicy": "no-referrer",
+      "used_in": [
+        "index.html",
+        "game/shadow_puzzle/index.html",
+        "game/3D_ minesweeper/index.html",
+        "game/maze_escape/index.html"
+      ],
+      "fallback": "메인 포털(index.html)은 sculpture.js SVG 벡터 귤나무로 자동 폴백"
+    },
+    {
+      "name": "Three.js OrbitControls (0.128.0)",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js",
+      "used_in": ["game/3D_ minesweeper/index.html"]
+    },
+    {
+      "name": "Three.js PointerLockControls (0.128.0)",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/PointerLockControls.js",
+      "used_in": ["game/maze_escape/index.html"]
+    },
+    {
+      "name": "Google Fonts — Noto Sans KR (400..800)",
+      "url": "https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap",
+      "used_in": ["index.html"]
+    },
+    {
+      "name": "Tailwind CSS Play CDN",
+      "url": "https://cdn.tailwindcss.com",
+      "used_in": [
+        "game/shadow_puzzle/index.html",
+        "game/Magnetic_Orbit/index.html",
+        "game/choi_circle/index.html",
+        "game/sign_up_for_hell/index.html",
+        "game/robot/index.html"
+      ]
+    },
+    {
+      "name": "MathJax v3",
+      "url": "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js",
+      "used_in": [
+        "game/hacking/index.html",
+        "game/choi_circle/index.html",
+        "game/sign_up_for_hell/index.html",
+        "game/robot/index.html"
+      ]
+    },
+    {
+      "name": "html2canvas 1.4.1",
+      "url": "https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js",
+      "used_in": ["game/robot/index.html"]
+    },
+    {
+      "name": "Google Analytics 4 (G-T0XQB053HX)",
+      "url": "https://www.googletagmanager.com/gtag/js?id=G-T0XQB053HX",
+      "used_in": [
+        "index.html",
+        "game/shadow_puzzle/index.html",
+        "game/slime_jump/index.html",
+        "game/Magnetic_Orbit/index.html",
+        "game/3D_ minesweeper/index.html",
+        "game/maze_escape/index.html",
+        "game/hacking/index.html",
+        "game/choi_circle/index.html",
+        "game/robot/index.html",
+        "game/sign_up_for_hell/index.html"
+      ]
+    }
+  ],
+  "store_thumbnails": [
+    {
+      "name": "온식 (OnSic)",
+      "store_url": "https://play.google.com/store/apps/details?id=com.onsic.app&pcampaignid=web_share",
+      "remote_image": "https://play-lh.googleusercontent.com/aoFVXWjaN94lLAI_YDBSsKmFSbiRVYn5sVtIR0iz1QiHtl0ndmBuCaK7dcmlpV6a2jpUFpYmJ9MQ1xT1B4xCPw=s0-br30",
+      "local_fallback": "assets/thumbnails/onsic.png",
+      "referrerpolicy": "no-referrer"
+    },
+    {
+      "name": "Spatial Mine",
+      "store_url": "https://play.google.com/store/apps/details?id=spatialmine.app&pcampaignid=web_share",
+      "remote_image": "https://play-lh.googleusercontent.com/NDMd9zUIMo1UIB-llPv68TL4A70FcR5AxStBSjIjG3Xb1GoxmAiB9Odf-Nve0WaRUwe0DtyBjT4Dk6GietDGnA=s0-br30",
+      "local_fallback": "assets/thumbnails/spatial-mine.png",
+      "referrerpolicy": "no-referrer"
+    },
+    {
+      "name": "SelPick",
+      "store_url": "https://play.google.com/store/apps/details?id=com.selpick.app&pcampaignid=web_share",
+      "remote_image": "https://play-lh.googleusercontent.com/n1ihtZCBRJ1quEqMq8yJCUMM3rWBCrhnuTm1J7XdvGOokU5p8fb9DMlSisj2sJxyw2hVg0QG2ijtLkJVdxkN=s0-br30",
+      "local_fallback": "assets/thumbnails/selpick.png",
+      "referrerpolicy": "no-referrer"
+    }
+  ],
+  "local_thumbnail_sources": "assets/thumbnails/sources.json"
+}
