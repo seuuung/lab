@@ -28,8 +28,6 @@ body {
     background: var(--bg-main);
     color: white;
     font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-    touch-action: none;
-    /* 브라우저 기본 터치 액션(줌 등) 비활성화 */
     overscroll-behavior: none;
     /* 당겨서 새로고침 및 스와이프 뒤로가기 오버스크롤 방지 */
     user-select: none;
@@ -44,6 +42,7 @@ body {
 }
 
 canvas {
+    touch-action: none;
     display: block;
     outline: none;
 }
@@ -249,29 +248,141 @@ canvas {
     inset: 0;
     pointer-events: none;
     /* 기본적으로 뒷면 3D 캔버스 조작 방해 금지 */
-    padding: max(1rem, env(safe-area-inset-top, 1rem)) max(1rem, env(safe-area-inset-right, 1rem)) max(1rem, env(safe-area-inset-bottom, 1rem)) max(1rem, env(safe-area-inset-left, 1rem));
+    padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+        max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     z-index: 10;
 }
 
-.hud-top {
+#game-help-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: grid;
+    place-items: center;
+    background: rgba(15, 23, 42, 0.92);
+}
+
+.help-content {
     display: flex;
+    flex-direction: column;
+    width: min(94%, 580px);
+    max-height: 90vh;
+    max-height: 90dvh;
+    padding: clamp(14px, 4vw, 24px);
+    background: #1e293b;
+}
+
+.help-content header { padding-bottom: 12px; }
+#btn-close-help { min-height: 44px; padding: 0 18px; }
+
+.help-topics {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 6px;
+    word-break: keep-all;
+    font-size: 0.95rem;
+    line-height: 1.65;
+    color: #cbd5e1;
+}
+
+.help-topics p { margin-bottom: 12px; }
+.help-topics b { color: #f8fafc; }
+.help-topics details { border-top: 1px solid #475569; }
+.help-topics summary {
+    padding: 13px 0;
+    color: #f1f5f9;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.help-topics summary::marker { color: #60a5fa; }
+.help-topics details[open] summary { color: #93c5fd; }
+.help-example, .help-warning {
+    padding: 10px 12px;
+    border-left: 3px solid #60a5fa;
+    border-radius: 6px;
+    background: #0f172a;
+}
+.help-warning { border-color: #fbbf24; color: #fde68a; }
+
+.menu-heading {
+    text-align: center;
+    font-size: 1.45rem;
+}
+
+.menu-heading p {
+    margin-top: 6px;
+    font-size: 0.9rem;
+    color: #6ee7b7;
+}
+
+.menu-content > * { flex-shrink: 0; }
+.menu-links .btn { min-height: 44px; padding: 8px 14px; }
+#custom-options summary {
+    cursor: pointer;
+    padding: 12px;
+    text-align: center;
+    border: 1px solid #475569;
+    border-radius: 12px;
+    font-weight: 600;
+}
+#custom-options[open] summary { margin-bottom: 16px; }
+#custom-options .flex > div { min-width: 0; }
+
+.hud-top, .stats {
+    display: flex;
+    align-items: center;
     justify-content: space-between;
-    align-items: flex-start;
+}
+
+.hud-top button { min-width: 44px; min-height: 44px; padding: 8px 12px; }
+.stats {
+    gap: 16px;
+    min-height: 48px;
+    padding: 8px 16px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+#mine-count { color: #fda4af; }
+#grid-size-display { font-size: 0.8rem; color: #cbd5e1; }
+#result-time {
+    margin-top: 12px;
+    font-size: 1.25rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
 }
 
 .hud-bottom {
     display: flex;
-    flex-direction: column;
+    flex-direction: column-reverse;
     align-items: center;
-    gap: 0.75rem;
-    margin-bottom: max(0.5rem, env(safe-area-inset-bottom, 0.5rem));
+    gap: 8px;
+}
+
+#mode-bar {
+    padding: 6px;
+    gap: 6px;
+    width: min(100%, 480px);
+}
+
+#mode-desc-text {
+    text-align: center;
+    font-size: 0.875rem;
+    color: #e2e8f0;
+    line-height: 1.5;
+    word-break: keep-all;
+    text-shadow: 0 1px 4px #000;
 }
 
 /* 메시지 알림(모달/토스트) 스타일 */
 #message-modal {
+    z-index: 1;
+    max-height: 95vh;
+    overflow: auto;
     position: absolute;
     top: 50%;
     left: 50%;
@@ -437,53 +548,6 @@ input:checked+.slider:before {
 }
 
 /* 모바일 화면 대응 (반응형) */
-@media (max-width: 640px) {
-    .menu-content {
-        padding: 1.5rem;
-    }
-
-    #ui-layer {
-        padding: 0.5rem;
-        /* 화면 여백 최소화 */
-    }
-
-    .hud-top .glass-panel {
-        padding: 0.75rem !important;
-        /* 상단 정보창 여백 축소 */
-    }
-
-    .hud-top h1 {
-        font-size: 1.25rem !important;
-        /* 타이틀 폰트 좀 더 작게 */
-    }
-
-    .hud-bottom .glass-panel {
-        padding: 0.25rem 0.5rem !important;
-        width: 100% !important;
-        /* 가로폭 거의 꽉 차게 */
-    }
-
-    .mode-btn {
-        padding: 8px 2px !important;
-        /* 버튼 안쪽 여백 최소화하되 최소 44px 터치 높이 확보 */
-        min-height: 44px !important;
-        min-width: 44px !important;
-        font-size: 0.75rem !important;
-        /* 글자 크기 축소 */
-        border-radius: 0.5rem !important;
-        display: inline-flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-    }
-
-    .hud-bottom>div:last-child {
-        padding: 0.5rem !important;
-        /* 가이드 바깥 여백 축소 */
-        font-size: 0.7rem !important;
-        /* 가이드 폰트 사이즈 더 작게 */
-    }
-}
-
 /* --- 3D 지뢰찾기 전용 조작 모드 버튼 디자인 --- */
 
 .mode-btn {
@@ -491,7 +555,7 @@ input:checked+.slider:before {
     min-height: 44px;
     min-width: 44px;
     background: #334155;
-    color: #94a3b8;
+    color: #e2e8f0;
     font-weight: 700;
     padding: 0.75rem 0.25rem;
     border-radius: 0.75rem;
@@ -500,7 +564,6 @@ input:checked+.slider:before {
     cursor: pointer;
     font-size: 0.875rem;
     white-space: nowrap;
-    opacity: 0.8;
     box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
     display: inline-flex;
     align-items: center;
@@ -600,12 +663,8 @@ input:checked+.slider:before {
     color: #60a5fa !important;
 }
 
-/* 표준 플로팅 홈 버튼 스타일 */
+/* 메뉴의 홈 링크 */
 .floating-home-btn {
-    position: fixed;
-    top: max(16px, env(safe-area-inset-top, 16px));
-    left: max(16px, env(safe-area-inset-left, 16px));
-    z-index: 9999;
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -660,4 +719,27 @@ input:checked+.slider:before {
         gap: 4px;
         min-height: 44px;
     }
+}
+
+@media (max-width: 640px), (max-height: 540px) {
+    .menu-content { padding: 16px; gap: 10px; }
+    .menu-heading { font-size: 1.2rem; }
+    .stats {
+        display: grid;
+        grid-template-columns: auto auto;
+        gap: 2px 10px;
+        padding: 6px 12px;
+        font-size: 0.9rem;
+    }
+    #grid-size-display { grid-column: span 2; text-align: center; font-size: 0.75rem; }
+    #mode-bar { padding: 4px; gap: 4px; }
+    .mode-btn { padding: 6px 0; font-size: 0.75rem; border-radius: 10px; }
+    #mode-desc-text { font-size: 0.8rem; }
+}
+
+@media (orientation: landscape) and (max-height: 540px) {
+    #ui-layer { flex-direction: row; align-items: center; }
+    .hud-top { flex-direction: column; gap: 12px; }
+    #mode-bar { flex-direction: column; width: 74px; }
+    #mode-desc-text { position: absolute; left: 28%; right: 18%; bottom: max(6px, env(safe-area-inset-bottom)); }
 }

@@ -362,7 +362,8 @@ console.log('\n▶ [2/5] Testing Magnetic_Orbit Canvas DPR & Extreme Resize...')
 // ----------------------------------------------------------------------
 console.log('\n▶ [3/5] Testing 3D_ minesweeper WebGL DPR & Extreme Resize...');
 {
-    const js = fs.readFileSync(path.join(PROJECT_ROOT, 'game/3D_ minesweeper/script.js'), 'utf8');
+    const js = ['board.js', 'script.js'].map(file =>
+        fs.readFileSync(path.join(PROJECT_ROOT, 'game/3D_ minesweeper', file), 'utf8')).join('\n');
 
     // Three.js Mock 객체 구성
     class MockVector3 {
@@ -422,6 +423,7 @@ console.log('\n▶ [3/5] Testing 3D_ minesweeper WebGL DPR & Extreme Resize...')
                 this.position = new MockVector3();
                 this.up = new MockVector3(0, 1, 0);
             }
+            setViewOffset(w, h) { this.aspect = w / h; }
             updateProjectionMatrix() {}
             lookAt() {}
         },
@@ -485,10 +487,16 @@ console.log('\n▶ [3/5] Testing 3D_ minesweeper WebGL DPR & Extreme Resize...')
         requestAnimationFrame: () => 1
     };
 
-    const mockElement = () => ({
+    const mockElement = id => ({
+        firstElementChild: {},
         style: {},
         classList: { add: () => {}, remove: () => {}, contains: () => false },
         handlers: {},
+        getBoundingClientRect() {
+            if (id === 'hud-top') return { top: 10, bottom: 60, left: 10, right: mockWindow.innerWidth - 10 };
+            const top = mockWindow.innerHeight - (id === 'mode-bar' ? 70 : 100);
+            return { top, bottom: top + 20, left: 10, right: mockWindow.innerWidth - 10 };
+        },
         addEventListener(event, handler) { this.handlers[event] = handler; },
         dispatchEvent: () => {},
         textContent: '',
@@ -499,7 +507,7 @@ console.log('\n▶ [3/5] Testing 3D_ minesweeper WebGL DPR & Extreme Resize...')
     });
     const elements = {};
     const mockDocument = {
-        getElementById: id => elements[id] ||= mockElement(),
+        getElementById: id => elements[id] ||= mockElement(id),
         querySelectorAll: () => [mockElement()],
         addEventListener: (event, handler) => {
             if (!listeners[event]) listeners[event] = [];
@@ -525,7 +533,10 @@ console.log('\n▶ [3/5] Testing 3D_ minesweeper WebGL DPR & Extreme Resize...')
         })
     };
 
+    let now = 0;
+    let frame;
     const sandbox = {
+        performance: { now: () => now },
         THREE: mockThree,
         window: mockWindow,
         document: mockDocument,
@@ -536,7 +547,7 @@ console.log('\n▶ [3/5] Testing 3D_ minesweeper WebGL DPR & Extreme Resize...')
         clearTimeout: () => {},
         setInterval: () => 1,
         clearInterval: () => {},
-        requestAnimationFrame: () => 1,
+        requestAnimationFrame: fn => { frame = fn; },
         Event: class {}
     };
 
@@ -607,6 +618,49 @@ console.log('\n▶ [3/5] Testing 3D_ minesweeper WebGL DPR & Extreme Resize...')
             }
             return nearby === cell.neighborMines;
         })`), '3D_ minesweeper: sparse-board number hints count only existing neighboring mines');
+
+        // Two safe cells keep the final dig under test control.
+        elements['custom-size'].value = '3';
+        elements['custom-mines'].value = '25';
+        const click = id => elements[id].handlers.click();
+        function dig(expr) {
+            selectedMesh = evalInSandbox(expr);
+            pointerHandlers.pointerdown(pointer);
+            pointerHandlers.pointerup(pointer);
+        }
+        click('btn-custom-start');
+        now = 5000;
+        frame();
+        check(elements['game-time'].textContent === '00:00', '3D timer waits for the first dig');
+        dig('STATE.cells[0].mesh');
+        now += 61300;
+        frame();
+        check(elements['game-time'].textContent === '01:01', '3D timer shows elapsed minutes and seconds');
+        click('btn-restart');
+        click('btn-game-help');
+        now += 10000;
+        frame();
+        check(elements['game-time'].textContent === '01:01', '3D timer pauses in help and menu');
+        click('btn-close-help');
+        click('btn-resume');
+        now += 2700;
+        dig('STATE.cells.find(c => !c.isMine && c.state === "hidden").mesh');
+        check(evalInSandbox('STATE.status === "won"') && elements['result-time'].textContent === '클리어 시간 01:04',
+            '3D win time excludes paused time and preserves fractional seconds');
+        click('btn-modal-review');
+        now += 2500;
+        frame();
+        check(elements['game-time'].textContent === '01:04', '3D review keeps final time');
+        click('btn-restart');
+        click('btn-custom-start');
+        check(elements['game-time'].textContent === '00:00', '3D replay resets timer');
+        dig('STATE.cells[0].mesh');
+        now += 3000;
+        dig('STATE.cells.find(c => c.isMine && c.state === "hidden").mesh');
+        now += 8000;
+        frame();
+        check(evalInSandbox('STATE.status === "lost"') && elements['game-time'].textContent === '00:03',
+            '3D timer stops on loss');
     }
     // 100회 리사이즈 스트레스
     let nanAspect = false;

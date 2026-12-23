@@ -22,31 +22,16 @@
 </head>
 
 <body>
-    <!-- 실험실 홈으로 돌아가기 표준 플로팅 버튼 -->
-    <a href="../../index.html" class="floating-home-btn" aria-label="실험실 홈으로 이동">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-            <polyline points="9 22 9 12 15 12 15 22"/>
-        </svg>
-        <span>실험실 홈</span>
-    </a>
-
     <!-- 시작 및 난이도 선택 메뉴 오버레이 -->
     <div id="start-menu-overlay">
         <div class="glass-panel menu-content flex flex-col gap-4">
-            <h2 class="text-gradient font-black text-center" style="font-size: 2.5rem; margin-bottom: 1.5rem;">3D 지뢰찾기
-            </h2>
+            <header class="menu-heading">
+                <h2 class="text-gradient font-black">3D 지뢰찾기</h2>
+                <p>✓ 추측 없이 풀 수 있는 보드</p>
+            </header>
 
             <!-- 진행 중인 게임이 있을 때 나타나는 버튼 -->
-            <button id="btn-resume" class="btn btn-slate hidden" style="padding: 1rem; margin-bottom: 0.5rem;">🔙 진행 중인
-                게임으로 돌아가기</button>
-
-            <!-- 게임 도움말 버튼 (초보자용 가이드 접근성 강화를 위해 상단 배치) -->
-            <button id="btn-game-help" class="btn btn-purple"
-                style="padding: 1rem; margin-bottom: 0.5rem; background: linear-gradient(135deg, #8b5cf6, #3b82f6); /* 퍼플블루 그라데이션 포인트 */
-                       box-shadow: 0 4px 15px rgba(139, 92, 246, 0.4); border: 2px solid rgba(255,255,255,0.4); font-weight: bold;">
-                게임 설명(가이드)
-            </button>
+            <button id="btn-resume" class="btn btn-slate hidden" style="padding: 1rem; margin-bottom: 0.5rem;">🔙 이어서 플레이</button>
 
             <!-- 기본 난이도 버튼 설정 -->
             <button class="diff-btn btn btn-emerald" style="padding: 1rem;" data-size="3" data-mines="4">초급 (3 × 3 × 3,
@@ -56,19 +41,19 @@
             <button class="diff-btn btn btn-red" style="padding: 1rem;" data-size="7" data-mines="50">고급 (7 × 7 × 7, 지뢰
                 50개)</button>
 
-            <button id="btn-random-shape" class="btn random-shape-btn" type="button">🎲 랜덤 모양 시작 · 십자가 / 도넛 / 피라미드 / 구</button>
+            <button id="btn-random-shape" class="btn random-shape-btn" type="button">🎲 랜덤 모양 시작</button>
 
             <!-- 사용자 정의 게임 설정 섹션 -->
-            <div style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid rgba(255,255,255,0.1);">
-                <h3 class="font-bold" style="font-size: 1.25rem; margin-bottom: 1rem;">🛠️ 커스텀 설정</h3>
+            <details id="custom-options">
+                <summary>커스텀 설정</summary>
                 <div class="flex gap-4" style="margin-bottom: 1rem;">
                     <!-- 격자 크기(N x N x N) 설정 -->
                     <div style="flex: 1;">
                         <div class="flex justify-center items-center" style="height: 24px; margin-bottom: 0.5rem;">
-                            <label style="font-size: 0.85rem; color: #94a3b8;">크기 (N³): <span id="custom-size-val"
+                            <label for="custom-size" style="font-size: 0.85rem; color: #cbd5e1;">크기 (N³): <span id="custom-size-val"
                                     style="color: white; font-weight: bold;">4</span></label>
                         </div>
-                        <input type="range" id="custom-size" value="4" min="2" max="20" class="custom-range">
+                        <input type="range" id="custom-size" value="4" min="3" max="20" class="custom-range">
                         <div style="margin-top: 0.25rem; text-align: center;">
                             <span id="custom-total-blocks" style="font-size: 0.75rem; color: #60a5fa;">(총 64개 블록)</span>
                         </div>
@@ -76,7 +61,7 @@
                     <!-- 지뢰 개수 설정 (자동 계산 옵션 포함) -->
                     <div style="flex: 1;">
                         <div class="flex justify-between items-center" style="height: 24px; margin-bottom: 0.5rem;">
-                            <label style="font-size: 0.85rem; color: #94a3b8;">지뢰 개수</label>
+                            <label for="custom-mines" style="font-size: 0.85rem; color: #cbd5e1;">지뢰 수</label>
                             <label class="switch" title="자동 계산">
                                 <input type="checkbox" id="custom-auto-mines" checked>
                                 <span class="slider"></span>
@@ -85,7 +70,7 @@
                         <input type="number" id="custom-mines" value="10" min="1" max="62" class="input-field"
                             style="height: 26px; padding: 0.2rem; font-size: 0.9rem;">
                         <div style="margin-top: 0.25rem; text-align: center;">
-                            <span id="custom-mines-range" style="font-size: 0.75rem; color: #64748b;">(최대 허용: 62)</span>
+                            <span id="custom-mines-range" style="font-size: 0.75rem; color: #94a3b8;">(최대 허용: 62)</span>
                         </div>
                     </div>
                 </div>
@@ -93,113 +78,95 @@
                 <p id="custom-error" class="hidden" style="color: #f87171; font-size: 0.875rem; margin-bottom: 1rem;">
                 </p>
                 <button id="btn-custom-start" class="btn btn-purple w-full" style="padding: 1rem;">커스텀 시작</button>
+            </details>
+            <div class="menu-links flex justify-between items-center">
+                <a href="../../index.html" class="floating-home-btn" aria-label="실험실 홈으로 이동">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                        <polyline points="9 22 9 12 15 12 15 22"/>
+                    </svg>
+                    <span>실험실 홈</span>
+                </a>
+                <button id="btn-game-help" class="btn btn-slate">게임 방법</button>
             </div>
         </div>
     </div>
 
-    <!-- 📖 초보자 맞춤형 게임 설명(가이드) 오버레이 -->
-    <div id="game-help-overlay" class="hidden"
-        style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.9); backdrop-filter: blur(15px); z-index: 200; display: flex; align-items: center; justify-content: center; pointer-events: auto;">
-        <div class="glass-panel help-content flex flex-col gap-4"
-            style="width: 95%; max-width: 600px; max-height: 85vh; padding: 2rem; overflow-y: auto; text-align: left; word-break: keep-all; overflow-wrap: break-word;">
+    <!-- 게임 방법 -->
+    <div id="game-help-overlay" class="hidden" role="dialog" aria-labelledby="help-title">
+        <div class="glass-panel help-content">
+            <header class="flex justify-between items-center">
+                <h2 id="help-title" class="text-gradient">게임 방법</h2>
+                <button id="btn-close-help" class="btn btn-blue">닫기</button>
+            </header>
+            <div class="help-topics">
+                <p><b>지뢰가 없는 블록을 모두 열면 승리합니다.</b> 깃발을 다 꽂을 필요는 없습니다. 지뢰를 하나라도 열면 게임이 끝납니다.</p>
 
-            <h2 class="text-gradient font-black text-center" style="font-size: 2rem; margin-bottom: 0.5rem;">📖 3D 지뢰찾기
-                가이드</h2>
-            <p class="text-center" style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 1rem;">지뢰찾기를 아예 모르는 분들도 금방
-                배울 수 있습니다!</p>
+                <details open>
+                    <summary>첫 파기와 숫자 읽기</summary>
+                    <p><b>첫 파기는 항상 안전합니다.</b> 파기 모드에서 깃발이 없는 블록을 눌러 시작하세요. 추측 없이 풀 수 있도록 처음에 안전한 블록을 더 열거나 지뢰에 초록색 바탕의 깃발을 표시하기도 합니다.</p>
+                    <p>숫자는 <b>면·모서리·꼭짓점</b>이 닿는 주변 블록에 있는 지뢰의 수입니다. 위층 9칸, 같은 층 8칸, 아래층 9칸으로 최대 26칸입니다. 보드 밖이나 모양에 뚫린 구멍은 세지 않습니다.</p>
+                    <p>주변 지뢰가 0개면 숫자가 나타나지 않고 깃발이 없는 이웃 블록도 자동으로 열립니다.</p>
+                    <p class="help-example">예를 들어 숫자 <b>1</b> 옆에 닫힌 블록이 두 개라면 둘 중 하나만 지뢰입니다. 다른 단서로 어느 쪽이 지뢰인지 알아내면 나머지 하나를 안전하게 열 수 있습니다.</p>
+                </details>
 
-            <div class="help-section"
-                style="background: rgba(255,255,255,0.05); padding: 1.25rem; border-radius: 1rem; margin-bottom: 0.5rem;">
-                <h3
-                    style="color: #60a5fa; margin-bottom: 0.75rem; font-size: 1.2rem; display: flex; align-items: center; gap: 0.5rem;">
-                    <span>🔰</span> 1. 규칙은 아주 간단합니다!
-                </h3>
-                <ul
-                    style="font-size: 0.95rem; color: #cbd5e1; list-style: disc; margin-left: 1.5rem; line-height: 1.7;">
-                    <li>허공에 떠 있는 큐브 블록들 안에는 <b>폭탄(지뢰)</b>들이 숨어있습니다.</li>
-                    <li>메뉴의 <b>랜덤 모양</b>을 누르면 십자가·도넛·피라미드·구 형태의 지뢰밭이 만들어집니다. 지뢰는 실제로 있는 블록에만 배치됩니다.</li>
-                    <li>폭탄을 피해서 <b>안전한 블록들만 파내면</b> 이기는 게임입니다. 빙글빙글 돌려가며 찾아보세요!</li>
-                    <li>단 한 번이라도 폭탄이 있는 블록을 파내면 자폭하며 <b>게임 오버</b>됩니다!</li>
-                    <li><span style="color: #fca5a5; font-weight: bold;">첫 클릭은 무조건 안전</span>하니 걱정 마세요. 아무 곳이나 시원하게
-                        눌러서 시작하시면 됩니다.</li>
-                </ul>
+                <details>
+                    <summary>회전·이동·확대와 중앙 정렬</summary>
+                    <p><b>회전</b>은 이동 모드를 제외한 모든 모드에서 보드를 드래그하면 됩니다. 가려진 숫자나 블록을 다른 각도에서 확인해 보세요.</p>
+                    <p>✋ <b>이동</b>을 선택하고 드래그하면 화면에서 보드의 위치가 바뀝니다. 이 모드에서는 블록을 눌러도 열리지 않습니다.</p>
+                    <p>어느 모드에서든 마우스 휠을 돌리거나 두 손가락을 벌리고 오므려 <b>확대·축소</b>할 수 있습니다.</p>
+                    <p>🎯 <b>중앙 정렬</b>을 누르면 진행 상황은 그대로 두고 보드의 위치와 각도, 확대 비율을 처음 상태로 되돌립니다.</p>
+                </details>
+
+                <details>
+                    <summary>파기·깃발과 남은 지뢰 수</summary>
+                    <p>⛏️ <b>파기</b>에서 닫힌 블록을 누르면 열립니다. 깃발이 있으면 먼저 깃발을 빼야 합니다.</p>
+                    <p>🚩 <b>깃발</b>에서 블록을 누르면 주황색 바탕의 깃발을 꽂고, 다시 누르면 뺍니다. PC에서는 파기 모드에서도 마우스 오른쪽 버튼으로 깃발을 꽂거나 뺄 수 있습니다.</p>
+                    <p>💣 <b>남은 지뢰 수</b>는 전체 지뢰 수에서 자동 깃발과 직접 꽂은 깃발 수를 뺀 값입니다. 틀린 깃발도 포함되며, 지뢰보다 많이 꽂으면 음수가 됩니다. 0이 되어도 안전한 블록을 모두 열어야 이깁니다.</p>
+                </details>
+
+                <details>
+                    <summary>탐색과 겹친 숫자 선택</summary>
+                    <p>🔍 <b>탐색</b>에서 숫자를 누르면 해당 숫자가 커지고 주변의 닫힌 블록과 깃발이 강조됩니다. 반대로 닫힌 블록을 0.3초간 길게 누르면 그 블록과 이웃한 숫자가 강조됩니다.</p>
+                    <p>탐색과 연쇄 모드에서 선택한 숫자를 다시 짧게 누르면 선택이 풀립니다. 숫자가 겹쳐 있으면 앞 숫자를 다시 눌러 바로 뒤 숫자를 선택할 수 있습니다. 빈 공간을 누르면 강조가 사라집니다.</p>
+                </details>
+
+                <details>
+                    <summary>연쇄 파기로 여러 블록 열기</summary>
+                    <p>⚡ <b>연쇄</b>에서 주변 깃발 수가 표시된 숫자와 같은지 확인하세요. 숫자를 한 번 눌러 선택한 뒤 <b>같은 숫자를 0.3초간 길게</b> 누르면 깃발이 없는 주변 블록이 한꺼번에 열립니다.</p>
+                    <p>탐색에서 선택한 숫자는 연쇄로 바꿔도 유지됩니다. 깃발 수가 맞지 않으면 열리지 않습니다.</p>
+                    <p class="help-warning"><b>깃발 위치를 꼭 확인하세요.</b> 개수만 맞고 위치가 틀리면 지뢰가 열려 패배할 수 있습니다.</p>
+                </details>
+
+                <details>
+                    <summary>시간·이어서 플레이·복기</summary>
+                    <p>⏱ <b>첫 파기부터</b> 분과 초를 잽니다. 메뉴와 게임 방법을 보는 동안에는 멈추고, <b>이어서 플레이</b>를 누르면 기존 보드와 시간에서 계속합니다. 새 게임을 시작하면 이전 보드가 사라지고 00:00으로 돌아갑니다.</p>
+                    <p>게임이 끝나면 시간이 멈춥니다. 승리하면 클리어 시간, 패배하면 플레이 시간이 결과창에 표시됩니다.</p>
+                    <p><b>복기</b>에서는 최종 시간이 유지되며 이동과 탐색만 사용할 수 있습니다. 승리하면 모든 지뢰에 자동으로 깃발이 꽂힙니다.</p>
+                    <p>패배 후에는 초록색 깃발과 폭탄이 함께 있는 곳은 맞힌 지뢰, 빨간 폭탄은 놓친 지뢰, ❌가 겹친 깃발은 잘못 표시한 안전 블록입니다.</p>
+                </details>
+
+                <details>
+                    <summary>랜덤 모양과 커스텀 설정</summary>
+                    <p><b>랜덤 모양 시작</b>을 누르면 십자가·도넛·피라미드·구 중 하나가 나옵니다. 실제 블록 수의 15%에서 소수점을 버린 만큼 지뢰를 배치합니다.</p>
+                    <p><b>커스텀 설정</b>에서는 한 변의 길이를 3~20으로 정합니다. 지뢰 수 옆 스위치를 켜면 전체 블록 수의 15%에서 소수점을 버려 자동으로 계산합니다.</p>
+                    <p>스위치를 끄면 1개부터 전체 블록 수에서 2를 뺀 개수까지 직접 입력할 수 있습니다. 예를 들어 3×3×3은 27칸이므로 최대 25개입니다.</p>
+                </details>
             </div>
-
-            <div class="help-section"
-                style="background: rgba(255,255,255,0.05); padding: 1.25rem; border-radius: 1rem; margin-bottom: 0.5rem;">
-                <h3
-                    style="color: #fbbf24; margin-bottom: 0.75rem; font-size: 1.2rem; display: flex; align-items: center; gap: 0.5rem;">
-                    <span>🔢</span> 2. 파냈는데 '숫자'가 나왔어요! 뭘 의미하나요?
-                </h3>
-                <p style="font-size: 0.95rem; color: #cbd5e1; line-height: 1.6; margin-bottom: 0.5rem;">
-                    이 숫자는 여러분을 위한 <b>안전 힌트</b>입니다. 3D 공간인 만큼, <b>숫자가 적힌 블록을 둥글게 둘러싼 26방향의 주변 칸</b> 중에 폭탄이 몇 개
-                    숨어있는지 알려줍니다.
-                </p>
-                <div
-                    style="background: rgba(0,0,0,0.3); padding: 0.75rem; border-radius: 0.5rem; border-left: 4px solid #fbbf24;">
-                    <p style="font-size: 0.85rem; color: #fbbf24; margin: 0; line-height: 1.5;"><b>💡 예시:</b> 어떤 블록을
-                        열었더니 <b>'1'</b>이 나왔나요? 그렇다면 피부처럼 닿아있는 주변의 여러 블록 껍데기들 중 <b>오직 1곳에만 지뢰가 있다는 뜻</b>입니다. 나머지
-                        빈칸들은 전부 안전한 블록이겠죠?</p>
-                </div>
-            </div>
-
-            <div class="help-section"
-                style="background: rgba(255,255,255,0.05); padding: 1.25rem; border-radius: 1rem; margin-bottom: 0.5rem;">
-                <h3
-                    style="color: #4ade80; margin-bottom: 0.75rem; font-size: 1.2rem; display: flex; align-items: center; gap: 0.5rem;">
-                    <span>🕹️</span> 3. 어떻게 조작하나요? (다섯 가지 모드)
-                </h3>
-                <p style="font-size: 0.9rem; color: #94a3b8; line-height: 1.4; margin-bottom: 0.75rem;">하단의 <b>메뉴를 확실히
-                        선택</b>한 후에 블록을 터치해주세요!</p>
-                <ul style="font-size: 0.95rem; color: #e2e8f0; list-style: none; padding: 0; line-height: 1.8;">
-                    <li style="margin-bottom: 0.5rem;">✋ <b>이동 (Pan)</b><br><span
-                            style="color:#cbd5e1; font-size:0.85rem;">가장 안전한 카메라 관찰 모드입니다. 블록을 파지 않습니다. 드래그로 화면을
-                            <b>상하좌우로 이동</b>하고, 휠/핀치로 <b>확대/축소</b>하세요.</span></li>
-
-                    <li style="margin-bottom: 0.5rem;">⛏️ <b>파기 (Dig)</b><br><span
-                            style="color:#cbd5e1; font-size:0.85rem;">안전하다고 확신하는 의심 없는 블록을 파냅니다.</span></li>
-
-                    <li style="margin-bottom: 0.5rem;">🚩 <b>깃발 (Flag)</b><br><span
-                            style="color:#cbd5e1; font-size:0.85rem;">"여긴 100% 폭탄이다!" 생각되는 곳에 꽂는 <b>방어막</b>입니다. 한 번
-                            꽂은 곳은 파기를 눌러도 터지지 않게 보호됩니다.</span></li>
-
-                    <li style="margin-bottom: 0.5rem;">🔍 <b>탐색 (Highlight) <span
-                                style="color:#a78bfa; font-size:0.8rem;">🔥핵심 꿀팁🔥</span></b><br><span
-                            style="color:#cbd5e1; font-size:0.85rem;">3D는 헷갈리기 쉽습니다. <b>숫자블록을 누르면 연관된 블럭을
-                                표시합니다.</b></span></li>
-
-                    <li>⚡ <b>연쇄 파기 (Chord)</b><br><span style="color:#cbd5e1; font-size:0.85rem;">"숫자가 2인데 그 옆에 깃발을 벌써
-                            2개 다 꽂았다면?" 나머지는 다 안전하다는 뜻이죠! 이 모드에서 해당 <b>숫자를 터치해 1.4배로 키운 뒤, 0.3초간 꾹 누르고 있으면</b> 나머지 빈칸들을
-                            안전하게 한꺼번에 알아서 파내줍니다.</span>
-                    </li>
-                </ul>
-            </div>
-
-            <button id="btn-close-help" class="btn btn-blue w-full mt-2"
-                style="padding: 1rem; font-size: 1.1rem; font-weight: bold;">
-                닫기
-            </button>
         </div>
     </div>
 
     <!-- 실제 게임 화면 위의 UI 레이어 -->
     <div id="ui-layer">
-        <!-- 상단 정보: 제목, 남은 지뢰, 격자 크기 -->
-        <div class="hud-top">
-            <div class="glass-panel" style="padding: 1.25rem;">
-                <h1 class="text-gradient font-black" style="font-size: 1.5rem; margin: 0;">3D 지뢰찾기</h1>
-                <div style="font-size: 1.1rem; margin-top: 0.5rem;">남은 지뢰: <span id="mine-count"
-                        class="font-bold status-lost">0</span></div>
-                <div style="font-size: 0.8rem; color: #94a3b8; margin-top: 0.25rem;">모양: <span
-                        id="grid-size-display">-</span></div>
+        <div class="hud-top" id="hud-top">
+            <div class="glass-panel stats">
+                <span title="남은 지뢰">💣 <b id="mine-count" aria-label="남은 지뢰">0</b></span>
+                <span title="플레이 시간">⏱ <b id="game-time" role="timer" aria-label="플레이 시간">00:00</b></span>
+                <span id="grid-size-display">-</span>
             </div>
-
-            <!-- 우측 상단 컨트롤 버튼들 -->
-            <div class="glass-panel interactive flex gap-2" style="padding: 0.75rem;">
-                <button id="btn-recenter" class="btn btn-purple" style="padding: 0.5rem 1rem; font-size: 0.8rem;"
-                    title="화면 중앙 원위치">🎯 중앙 정렬</button>
-                <button id="btn-restart" class="btn btn-slate" style="padding: 0.5rem 1rem; font-size: 0.8rem;">⚙️
-                    메뉴</button>
+            <div class="interactive flex gap-2">
+                <button id="btn-recenter" class="btn btn-purple" aria-label="중앙 정렬" title="중앙 정렬">🎯</button>
+                <button id="btn-restart" class="btn btn-slate">메뉴</button>
             </div>
         </div>
 
@@ -209,6 +176,7 @@
             <div style="text-align: center; margin-bottom: 1rem;">
                 <h2 id="message-title" class="font-black text-gradient" style="font-size: 2rem; margin: 0;">메시지</h2>
                 <p id="message-desc" style="font-size: 1rem; margin-top: 0.5rem; color: #e2e8f0;">설명</p>
+                <p id="result-time"></p>
             </div>
             <div class="flex gap-4 w-full justify-center">
                 <button id="btn-modal-review" class="btn btn-purple" style="flex: 1; padding: 0.75rem 1rem;">👀
@@ -220,23 +188,21 @@
 
         <!-- 하단 컨트롤: 조작 모드 선택 및 간단 설명 -->
         <div class="hud-bottom">
-            <div class="glass-panel flex gap-2 interactive" style="padding: 0.5rem; width: min(95%, 480px);">
+            <div id="mode-bar" class="glass-panel flex interactive">
                 <button id="btn-mode-pan" class="mode-btn">✋ 이동</button>
                 <button id="btn-mode-dig" class="mode-btn active-dig">⛏️ 파기</button>
                 <button id="btn-mode-flag" class="mode-btn">🚩 깃발</button>
                 <button id="btn-mode-highlight" class="mode-btn">🔍 탐색</button>
-                <button id="btn-mode-chord" class="mode-btn" style="flex: 1.2;">⚡ 연쇄</button>
+                <button id="btn-mode-chord" class="mode-btn">⚡ 연쇄</button>
             </div>
 
             <!-- 동작 안내 가이드 (동적 텍스트 적용) -->
-            <div class="glass-panel text-center"
-                style="padding: 0.75rem 1.5rem; font-size: 0.85rem; color: #e2e8f0; line-height: 1.4;">
-                <span id="mode-desc-text">⛏️ 파기: 선택한 블록을 파냅니다.</span>
-            </div>
+            <p id="mode-desc-text" role="status"></p>
         </div>
     </div>
 
     <!-- 게임 로직 스크립트 로드 -->
+    <script src="board.js"></script>
     <script src="script.js"></script>
 </body>
 

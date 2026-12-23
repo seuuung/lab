@@ -174,6 +174,7 @@ function createCanvasTexture(bgColor, layers) {
 }
 
 const texFlag = createCanvasTexture('#f59e0b', [{ emoji: '🚩' }]);
+const texHint = createCanvasTexture('#10b981', [{ emoji: '🚩' }, { emoji: '✓', x: 200, y: 190, fontSize: 64 }]);
 const texMine = createCanvasTexture('#ef4444', [{ emoji: '💣' }]);
 const texFlagCorrect = createCanvasTexture('#10b981', [
     { emoji: '💣', fontSize: 110, y: 150 },     // 지뢰 (배경)
@@ -194,6 +195,10 @@ const MATERIALS = {
     flagged: {
         base: new THREE.MeshStandardMaterial({ map: texFlag, color: 0xffffff, roughness: 0.4, emissive: 0x442200 }),
         highlight: new THREE.MeshStandardMaterial({ map: texFlag, color: 0xffffff, roughness: 0.1, metalness: 0.2, emissive: 0x4c1d95 })
+    },
+    hint: {
+        base: new THREE.MeshStandardMaterial({ map: texHint, roughness: 0.4 }),
+        highlight: new THREE.MeshStandardMaterial({ map: texHint, emissive: 0x4c1d95 })
     },
     mine: {
         base: new THREE.MeshStandardMaterial({ map: texMine, color: 0xffffff, roughness: 0.2, emissive: 0x330000 }),
@@ -240,6 +245,55 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnModalReview = document.getElementById('btn-modal-review'); // 💡 복기 버튼 변수 추가
 
 
+    const gameTime = document.getElementById('game-time');
+    const resultTime = document.getElementById('result-time');
+    let elapsed = 0;
+    let startedAt = null;
+    let displayedSeconds = -1;
+    let hintTimeout;
+
+    function displayTime() {
+        const ms = elapsed + (startedAt === null ? 0 : performance.now() - startedAt);
+        const seconds = Math.floor(ms / 1000);
+        if (displayedSeconds === seconds) return;
+        displayedSeconds = seconds;
+        const pad = n => String(n).padStart(2, '0');
+        gameTime.textContent = pad(Math.floor(seconds / 60)) + ':' + pad(seconds % 60);
+    }
+
+    function pauseTimer() {
+        if (startedAt === null) return;
+        elapsed += performance.now() - startedAt;
+        startedAt = null;
+        displayTime();
+    }
+
+    // HUD가 차지하는 영역을 제외한 공간에 회전 중에도 큐브가 들어오도록 맞춘다.
+    function fitBoard() {
+        const top = document.getElementById('hud-top').getBoundingClientRect();
+        const modes = document.getElementById('mode-bar').getBoundingClientRect();
+        const hint = elModeDesc.getBoundingClientRect();
+        const side = modes.top < top.bottom;
+        const left = side ? top.right : 0;
+        const right = side ? modes.left : window.innerWidth;
+        const upper = side ? 0 : top.bottom;
+        const lower = Math.min(hint.top, side ? window.innerHeight : modes.top);
+        const span = Math.max(1, Math.min(right - left, lower - upper) - 24);
+        const { innerWidth: w, innerHeight: h } = window;
+        camera.setViewOffset(w, h, (w - left - right) / 2, (h - upper - lower) / 2, w, h);
+        const size = CONFIG.gridSize;
+        const center = (size - 1) * CONFIG.spacing / 2;
+        const radius = Math.sqrt(3) * (center + CONFIG.blockSize / 2);
+        const halfAngle = Math.atan(Math.tan(camera.fov * Math.PI / 360) * span / h);
+        const distance = radius / Math.sin(halfAngle);
+        CAM_STATE.maxDistance = Math.max(size * 3.5, distance * 1.25);
+        resetCamera(new THREE.Vector3(center, center, center), distance);
+    }
+
+    document.getElementById('custom-options').addEventListener('toggle', event => {
+        if (event.target.open) event.target.scrollIntoView({ block: 'nearest' });
+    });
+
     // UI Listeners setup
     document.getElementById('btn-restart').addEventListener('click', showStartMenu);
     document.getElementById('btn-modal-restart').addEventListener('click', showStartMenu);
@@ -270,11 +324,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 💡 각 모드 버튼 클릭 시 상태 변경 (탐색/연쇄 선택은 유지됨 — 사용자가 직접 해제할 때만 초기화)
     btnModeDig.addEventListener('click', () => {
+        clearHighlight();
         STATE.currentMode = 'dig';
         updateUI();
     });
 
     btnModeFlag.addEventListener('click', () => {
+        clearHighlight();
         STATE.currentMode = 'flag';
         updateUI();
     });
@@ -290,13 +346,7 @@ document.addEventListener('DOMContentLoaded', () => {
         updateUI();
     });
 
-    btnRecenter.addEventListener('click', () => {
-        // 💡 큐브의 실제 중심 좌표를 계산하여 회전 타겟(pivot)으로 설정
-        const size = CONFIG.gridSize;
-        const center = (size - 1) * CONFIG.spacing / 2;
-        const centerVec = new THREE.Vector3(center, center, center);
-        resetCamera(centerVec, size * 2.5);
-    });
+    btnRecenter.addEventListener('click', fitBoard);
 
     btnModeChord = document.getElementById('btn-mode-chord');
     btnModeChord.addEventListener('click', () => {
@@ -396,8 +446,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const mines = parseInt(document.getElementById('custom-mines').value);
         const errObj = document.getElementById('custom-error');
 
-        if (isNaN(size) || size < 2 || size > 20) {
-            errObj.textContent = "크기는 2에서 20 사이로 입력해주세요.";
+        if (isNaN(size) || size < 3 || size > 20) {
+            errObj.textContent = "크기는 3에서 20 사이로 입력해주세요.";
             errObj.classList.remove('hidden');
             return;
         }
@@ -431,7 +481,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 baseMat = MATERIALS.hidden.base;
             }
         } else {
-            baseMat = (cell.state === 'flagged') ? MATERIALS.flagged.base : MATERIALS.hidden.base;
+            const flag = cell.autoFlag ? MATERIALS.hint : MATERIALS.flagged;
+            baseMat = cell.state === 'flagged' ? flag.base : MATERIALS.hidden.base;
         }
 
         if (STATE.highlightedCells.includes(cell)) {
@@ -442,7 +493,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 else if (baseMat === MATERIALS.flagFalse.base) cell.mesh.material = MATERIALS.flagFalse.highlight;
                 else cell.mesh.material = baseMat; // 예비용 폴백
             } else if (cell.state === 'flagged' || baseMat === MATERIALS.flagCorrect.base) {
-                cell.mesh.material = MATERIALS.flagged.highlight;
+                cell.mesh.material = cell.autoFlag ? MATERIALS.hint.highlight : MATERIALS.flagged.highlight;
             } else {
                 cell.mesh.material = MATERIALS.hidden.highlight;
             }
@@ -457,7 +508,17 @@ document.addEventListener('DOMContentLoaded', () => {
         cell.mesh.material = baseMat;
     }
 
+    function focusNumbers(selected) {
+        for (const cell of STATE.cells) {
+            if (!cell.sprite) continue;
+            const dim = selected.length && !selected.includes(cell.sprite);
+            cell.sprite.material.opacity = dim ? 0.24 : 1;
+            cell.sprite.renderOrder = dim ? 0 : 1;
+        }
+    }
+
     function clearHighlight() {
+        if (STATE.activeSprite || STATE.highlightedSprites.length) focusNumbers([]);
         if (STATE.highlightedCells && STATE.highlightedCells.length > 0) {
             const cellsToUpdate = [...STATE.highlightedCells];
             STATE.highlightedCells = [];
@@ -465,14 +526,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         // 💡 강조되었던 단일 숫자(Sprite)가 있다면 원래 크기 및 색상으로 복구
         if (STATE.activeSprite) {
-            STATE.activeSprite.scale.set(1.0, 1.0, 1.0);
+            STATE.activeSprite.scale.setScalar(0.85);
             STATE.activeSprite.material.color.setHex(0xffffff);
             STATE.activeSprite = null;
         }
         // 💡 롱프레스로 다중 강조되었던 숫자(Sprite) 배열 복구
         if (STATE.highlightedSprites && STATE.highlightedSprites.length > 0) {
             STATE.highlightedSprites.forEach(s => {
-                s.scale.set(1.0, 1.0, 1.0);
+                s.scale.setScalar(0.85);
                 s.material.color.setHex(0xffffff);
             });
             STATE.highlightedSprites = [];
@@ -487,6 +548,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (sprite === STATE.activeSprite) return false;
         clearHighlight();
         STATE.activeSprite = sprite;
+        focusNumbers([sprite]);
         sprite.scale.set(CONFIG.highlightScale, CONFIG.highlightScale, CONFIG.highlightScale);
         sprite.material.color.setHex(0xd8b4fe); // 💡 기본색에 보라색(퍼플 틴트) 혼합
         const cell = sprite.userData.cell;
@@ -511,11 +573,7 @@ document.addEventListener('DOMContentLoaded', () => {
         dirLight.shadow.camera.updateProjectionMatrix();
 
         CAM_STATE.minDistance = size * 0.8;
-        CAM_STATE.maxDistance = size * 3.5;
-
-        const center = (size - 1) * CONFIG.spacing / 2;
-        const centerVec = new THREE.Vector3(center, center, center);
-        resetCamera(centerVec, size * 2.5);
+        document.getElementById('ui-layer').inert = false;
 
         startMenuOverlay.style.display = 'none';
         elGridDisplay.textContent = shape === 'cube'
@@ -523,25 +581,31 @@ document.addEventListener('DOMContentLoaded', () => {
             : `${BOARD_SHAPE_NAMES[shape]} · ${countBoardCells(size, shape)}칸`;
 
         initGame();
+        fitBoard();
     }
 
     function showStartMenu() {
+        pauseTimer();
+        clearTimeout(longPressTimer);
+        document.getElementById('ui-layer').inert = true;
         if (STATE.status !== 'menu') {
             STATE.prevStatus = STATE.status; // 💡 현재 상태 저장 (playing, won, lost)
         }
         STATE.status = 'menu';
         startMenuOverlay.style.display = 'flex';
+        document.getElementById('custom-options').open = false;
+        startMenuOverlay.firstElementChild.scrollTop = 0;
         modal.classList.add('hidden');
 
         const elCustomSize = document.getElementById('custom-size');
         elCustomSize.value = CONFIG.gridSize;
         elCustomSize.dispatchEvent(new Event('input')); // 💡 초기 렌더링 시 값 동기화 트리거
 
-        document.getElementById('custom-mines').value = CONFIG.mineCount;
+        if (!checkAutoMines.checked) inputCustomMines.value = CONFIG.mineCount;
         document.getElementById('custom-error').classList.add('hidden');
 
         // 💡 진행 중인 게임이 있고, 아직 플레이 중일 때만 돌아가기 버튼 표시
-        if (STATE.cells.length > 0 && STATE.prevStatus === 'playing') {
+        if (STATE.cells.length && STATE.prevStatus === 'playing') {
             btnResume.classList.remove('hidden');
         } else {
             btnResume.classList.add('hidden');
@@ -554,12 +618,19 @@ document.addEventListener('DOMContentLoaded', () => {
     function resumeGame() {
         startMenuOverlay.style.display = 'none';
         STATE.status = STATE.prevStatus;
+        document.getElementById('ui-layer').inert = false;
+        if (!STATE.isFirstClick) startedAt = performance.now();
     }
 
     /**
      * 배경과 격자를 초기화하고 새로운 게임을 준비합니다.
      */
     function initGame() {
+        clearTimeout(hintTimeout);
+        clearHighlight();
+        elapsed = 0;
+        startedAt = null;
+        displayTime();
         STATE.isFirstClick = true;
         STATE.status = 'playing';
         STATE.minesLeft = CONFIG.mineCount;
@@ -653,45 +724,32 @@ document.addEventListener('DOMContentLoaded', () => {
         return neighbors;
     }
 
-    /**
-     * 💡 Fisher-Yates 셔플 기반 지뢰 배치.
-     * 첫 클릭 셀(safeCell) 주변을 보호하여 쾌적한 시작을 보장합니다.
-     */
-    function placeMines(safeCell) {
-        // 💡 3x3x3 등 작은 맵에서는 주변 26방향을 모두 보호하면 거의 모든 칸이 안전해질 수 있음.
-        // 따라서 N < 4 인 경우 클릭한 셀 본인만 보호하여 게임성을 확보함.
-        let safeZone = new Set();
-        if (CONFIG.gridSize >= 4) {
-            getNeighbors(safeCell).forEach(n => safeZone.add(n));
+    function openBoard(first) {
+        const { mines, counts, extra, flags } = generateBoard(STATE.cells, first, CONFIG.mineCount, getNeighbors);
+        for (const cell of STATE.cells) {
+            cell.isMine = mines.has(cell);
+            cell.neighborMines = counts.get(cell) ?? 0;
         }
-        safeZone.add(safeCell);
-
-        // 안전 구역을 제외한 배치 가능 셀 목록 구성
-        let candidates = STATE.cells.filter(c => !safeZone.has(c));
-
-        // 예외 상황: 안전 구역 제외 후 지뢰 자리가 부족하면 첫 클릭 셀만 보호
-        if (candidates.length < CONFIG.mineCount) {
-            candidates = STATE.cells.filter(c => c !== safeCell);
+        STATE.isFirstClick = false;
+        startedAt = performance.now();
+        updateUI();
+        for (const cell of flags) {
+            cell.autoFlag = true;
+            if (cell.state === 'hidden') toggleFlag(cell);
+            else updateCellMaterial(cell);
         }
-
-        // Fisher-Yates 알고리즘으로 무작위 셔플 (O(N))
-        for (let i = candidates.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+        revealCell(first);
+        for (const cell of extra) {
+            if (cell.state === 'flagged') toggleFlag(cell);
+            revealCell(cell);
         }
-
-        // 셔플된 배열의 앞부분에서 mineCount만큼 지뢰로 설정
-        const mineCountToPlace = Math.min(CONFIG.mineCount, candidates.length);
-        for (let i = 0; i < mineCountToPlace; i++) {
-            candidates[i].isMine = true;
+        if (STATE.status === 'playing' && (flags.length || extra.length)) {
+            const hints = [];
+            if (extra.length) hints.push('안전한 칸 ' + extra.length + '개 열림');
+            if (flags.length) hints.push('초록 깃발 ' + flags.length + '개 표시');
+            elModeDesc.textContent = '시작 단서 · ' + hints.join(' · ');
+            hintTimeout = setTimeout(updateUI, 4000);
         }
-
-        // 각 셀의 인접 지뢰 수(neighborMines) 미리 계산
-        STATE.cells.forEach(cell => {
-            if (!cell.isMine) {
-                cell.neighborMines = getNeighbors(cell).filter(n => n.isMine).length;
-            }
-        });
     }
 
     /**
@@ -781,6 +839,7 @@ document.addEventListener('DOMContentLoaded', () => {
             STATE.minesLeft--;
         } else if (cell.state === 'flagged') {
             cell.state = 'hidden';
+            cell.autoFlag = false;
             STATE.minesLeft++;
         }
         updateCellMaterial(cell); // 머티리얼 업데이트 (🚩 텍스처 적용 등)
@@ -812,6 +871,10 @@ document.addEventListener('DOMContentLoaded', () => {
      * 게임 종료(승리 또는 패배)를 처리합니다.
      */
     function gameOver(isWin) {
+        pauseTimer();
+        clearTimeout(hintTimeout);
+        clearHighlight();
+        resultTime.textContent = (isWin ? '클리어 시간 ' : '플레이 시간 ') + gameTime.textContent;
         STATE.status = isWin ? 'won' : 'lost';
 
         // 💡 클래식 지뢰찾기 디테일: 승리/패배 시의 시각적 피드백 강화
@@ -894,13 +957,14 @@ document.addEventListener('DOMContentLoaded', () => {
         // 💡 이동(Pan) 모드는 커스텀 카메라 시스템에서 pointermove 이벤트 내에서 직접 처리됨
 
         // 💡 하단 모드 가이드 설명 동적 갱신
-        if (elModeDesc) {
-            if (STATE.currentMode === 'dig') elModeDesc.innerHTML = '⛏️ <b>파기</b>: 안전하다고 확신하는 의심 없는 블록을 터치해 까냅니다.';
-            else if (STATE.currentMode === 'flag') elModeDesc.innerHTML = '🚩 <b>깃발</b>: 지뢰가 의심되는 곳에 깃발을 꽂아 표시합니다.';
-            else if (STATE.currentMode === 'pan') elModeDesc.innerHTML = '✋ <b>이동</b>: 화면을 <b>상하좌우로 끌어서 이동</b>하는 안전한 관찰 모드입니다.';
-            else if (STATE.currentMode === 'highlight') elModeDesc.innerHTML = '🔍 <b>탐색</b>: 숫자(클릭) → 주변 블록 표시, 안 풀린 블록(꾹 누르기) → 주변 숫자 표시';
-            else if (STATE.currentMode === 'chord') elModeDesc.innerHTML = '⚡ <b>연쇄 파기</b>: "숫자=주변 깃발 수"일 때 <b>숫자를 선택(터치) 후 0.3초간 꾹 누르면</b> 나머지를 팝니다!';
-        }
+        const descriptions = {
+            dig: STATE.isFirstClick ? '아무 블록이나 눌러 시작하세요' : '안전한 블록을 눌러 파세요',
+            flag: '블록을 누르면 깃발을 꽂거나 뺍니다',
+            pan: '드래그해서 보드를 옮기세요',
+            highlight: '숫자를 누르거나 블록을 길게 눌러 탐색하세요',
+            chord: '숫자를 선택한 뒤 같은 숫자를 길게 누르세요'
+        };
+        elModeDesc.textContent = descriptions[STATE.currentMode];
     }
 
     // --- 사용자 조작 및 상호작용 (Interaction Logic) ---
@@ -989,12 +1053,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (actionIsFlag) {
                     toggleFlag(cell);
                 } else {
-                    // 첫 클릭 시 지뢰 배치 (무조건 안전한 시작 보장)
-                    if (STATE.isFirstClick) {
-                        placeMines(cell);
-                        STATE.isFirstClick = false;
-                    }
-                    revealCell(cell);
+                    if (cell.state !== 'hidden') return;
+                    if (STATE.isFirstClick) openBoard(cell);
+                    else revealCell(cell);
                 }
             }
         }
@@ -1003,7 +1064,10 @@ document.addEventListener('DOMContentLoaded', () => {
     renderer.domElement.addEventListener('pointerdown', (e) => {
         pointerCache.push({ id: e.pointerId, x: e.clientX, y: e.clientY });
         activePointers = pointerCache.length;
-        if (activePointers > 1) isMultiTouch = true; // 멀티터치 감지 (확대/축소 시 조작 차단용)
+        if (activePointers > 1) {
+            isMultiTouch = true;
+            clearTimeout(longPressTimer);
+        }
         mouseDown = true;     // 💡 마우스 누름 상태 활성화
         isDragging = false;
         lastPosX = e.clientX;
@@ -1014,83 +1078,70 @@ document.addEventListener('DOMContentLoaded', () => {
         isLongPressing = false;
 
         // 💡 꾹 누르기(Long Press) 탐색 및 연쇄 지원: 0.3초간 누르고 있으면 액션 발동
-        // 파기(dig) 모드에서는 즉각적인 피드백을 위해 꾹 누르기 기능을 비활성화함 (나머지는 허용)
-        if (STATE.currentMode !== 'dig') {
+        if (!isMultiTouch && (STATE.currentMode === 'highlight' || STATE.currentMode === 'chord')) {
+            const mode = STATE.currentMode;
+            const selected = STATE.activeSprite;
             longPressTimer = setTimeout(() => {
+                if (mode !== STATE.currentMode || isMultiTouch || !mouseDown) return;
+                if (STATE.status !== 'playing' && STATE.status !== 'review') return;
                 isLongPressing = true;
-
-                // 💡 [연쇄 방식 변경] 겹쳐있는 블록 구분을 위해, 이미 선택된 숫자(activeSprite)가 있을 시 꾹 누르면 그 숫자 기준으로 연쇄 폭파 실행
-                if (STATE.currentMode === 'chord' && STATE.activeSprite) {
-                    performChording(STATE.activeSprite.userData.cell);
-                    clearHighlight();
-                    return; // 추가적인 레이캐스팅 무시
-                }
-
                 mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
                 mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
                 raycaster.setFromCamera(mouse, camera);
 
-                if (STATE.currentMode === 'highlight') {
-                    // 💡 탐색 모드 롱프레스: 숫자 뒤에 위치한 블록이라도 명확하게 찾아서 선택 우선순위를 부여함
-                    let intersects = raycaster.intersectObjects(gridGroup.children, false);
-                    let targetBlockHit = null;
-                    let targetSpriteHit = null;
-
-                    // 레이캐스팅된 모든 객체 중, 가장 가까운 유효 타겟(안 풀린 블럭 / 숫자)을 각각 탐색
-                    for (let hit of intersects) {
-                        if (!targetBlockHit && hit.object.type === 'Mesh') {
-                            const c = hit.object.userData.cell;
-                            // 이미 파인(revealed) 블록의 Mesh가 잡히더라도 무시하고 뒤쪽의 안 풀린 블록(hidden/flagged)을 찾음
-                            if (c && (c.state === 'hidden' || c.state === 'flagged')) {
-                                targetBlockHit = hit;
-                            }
-                        }
-                        if (!targetSpriteHit && hit.object.type === 'Sprite') {
-                            // 이미 선택된 숫자를 한 번 더 잡는 것은 무시
-                            if (hit.object !== STATE.activeSprite) {
-                                targetSpriteHit = hit;
-                            }
-                        }
-                    }
-
-                    // 💡 판단: 숫자가 앞에 있더라도 안 풀린 블록이 같이 감지되면 블록을 무조건 우선 선택("숫자 무시하고 블럭 선택")
-                    if (targetBlockHit) {
-                        const cell = targetBlockHit.object.userData.cell;
+                if (mode === 'chord') {
+                    if (selected && selected === STATE.activeSprite && raycaster.intersectObject(selected).length) {
+                        performChording(selected.userData.cell);
                         clearHighlight();
-                        const neighbors = getNeighbors(cell);
-                        const numberNeighbors = neighbors.filter(n => n.state === 'revealed' && n.neighborMines > 0 && n.sprite);
+                    }
+                    return;
+                }
 
-                        STATE.highlightedSprites = [];
-                        numberNeighbors.forEach(n => {
-                            n.sprite.scale.set(CONFIG.highlightScale, CONFIG.highlightScale, CONFIG.highlightScale);
-                            n.sprite.material.color.setHex(0xd8b4fe); // 퍼플 틴트
-                            STATE.highlightedSprites.push(n.sprite);
-                        });
+                // 💡 탐색 모드 롱프레스: 숫자 뒤에 위치한 블록이라도 명확하게 찾아서 선택 우선순위를 부여함
+                let intersects = raycaster.intersectObjects(gridGroup.children, false);
+                let targetBlockHit = null;
+                let targetSpriteHit = null;
 
-                        // 💡 선택된 기준(안 풀린 블록) 시각적 하이라이트 적용
-                        STATE.highlightedCells = [cell];
-                        updateCellMaterial(cell);
-                    } else if (targetSpriteHit) {
-                        // 허공이나 풀린 블록 허점 클릭 방지, 만약 숫자만 덩그러니 있다면 숫자 롱프레스도 일반 터치처럼 지원
-                        const sprite = targetSpriteHit.object;
-                        if (sprite.userData && sprite.userData.cell) {
-                            highlightNeighbors(sprite);
+                // 레이캐스팅된 모든 객체 중, 가장 가까운 유효 타겟(안 풀린 블럭 / 숫자)을 각각 탐색
+                for (let hit of intersects) {
+                    if (!targetBlockHit && hit.object.type === 'Mesh') {
+                        const c = hit.object.userData.cell;
+                        // 이미 파인(revealed) 블록의 Mesh가 잡히더라도 무시하고 뒤쪽의 안 풀린 블록(hidden/flagged)을 찾음
+                        if (c && (c.state === 'hidden' || c.state === 'flagged')) {
+                            targetBlockHit = hit;
                         }
                     }
-                } else {
-                    // 기본 로직: (Flag, Pan, Chord 모드) 숫자 스프라이트에 레이캐스팅
-                    let spriteIntersects = raycaster.intersectObjects(gridGroup.children, false).filter(hit => hit.object.type === 'Sprite');
-
-                    // 💡 이미 강조된 숫자를 관통하여 뒤의 객체를 잡지 못하게 방지
-                    if (spriteIntersects.length > 1 && spriteIntersects[0].object === STATE.activeSprite) {
-                        spriteIntersects.shift();
-                    }
-
-                    if (spriteIntersects.length > 0) {
-                        const sprite = spriteIntersects[0].object;
-                        if (sprite.userData && sprite.userData.cell) {
-                            highlightNeighbors(sprite);
+                    if (!targetSpriteHit && hit.object.type === 'Sprite') {
+                        // 이미 선택된 숫자를 한 번 더 잡는 것은 무시
+                        if (hit.object !== STATE.activeSprite) {
+                            targetSpriteHit = hit;
                         }
+                    }
+                }
+
+                // 💡 판단: 숫자가 앞에 있더라도 안 풀린 블록이 같이 감지되면 블록을 무조건 우선 선택("숫자 무시하고 블럭 선택")
+                if (targetBlockHit) {
+                    const cell = targetBlockHit.object.userData.cell;
+                    clearHighlight();
+                    const neighbors = getNeighbors(cell);
+                    const numberNeighbors = neighbors.filter(n => n.state === 'revealed' && n.neighborMines > 0 && n.sprite);
+
+                    STATE.highlightedSprites = [];
+                    numberNeighbors.forEach(n => {
+                        n.sprite.scale.set(CONFIG.highlightScale, CONFIG.highlightScale, CONFIG.highlightScale);
+                        n.sprite.material.color.setHex(0xd8b4fe); // 퍼플 틴트
+                        STATE.highlightedSprites.push(n.sprite);
+                    });
+
+                    focusNumbers(STATE.highlightedSprites);
+                    // 💡 선택된 기준(안 풀린 블록) 시각적 하이라이트 적용
+                    STATE.highlightedCells = [cell];
+                    updateCellMaterial(cell);
+                } else if (targetSpriteHit) {
+                    // 허공이나 풀린 블록 허점 클릭 방지, 만약 숫자만 덩그러니 있다면 숫자 롱프레스도 일반 터치처럼 지원
+                    const sprite = targetSpriteHit.object;
+                    if (sprite.userData && sprite.userData.cell) {
+                        highlightNeighbors(sprite);
                     }
                 }
             }, CONFIG.longPressDuration);
@@ -1284,6 +1335,7 @@ document.addEventListener('DOMContentLoaded', () => {
         camera.updateProjectionMatrix();
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        if (STATE.cells.length) fitBoard();
     });
 
     /**
@@ -1291,6 +1343,7 @@ document.addEventListener('DOMContentLoaded', () => {
      */
     function animate() {
         requestAnimationFrame(animate);
+        if (startedAt !== null) displayTime();
 
         // 💡 카메라 타겟(시점 중심)을 격자 범위 내로 부드럽게 제한
         const margin = CONFIG.gridSize * 1.5;
@@ -1313,7 +1366,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('touchmove', function (e) {
         const startMenu = document.getElementById('start-menu-overlay');
         const gameHelp = document.getElementById('game-help-overlay');
-        const modalEl = document.getElementById('game-modal');
+        const modalEl = modal;
 
         const isStartMenuOpen = startMenu && (startMenu.style.display !== 'none' && window.getComputedStyle(startMenu).display !== 'none');
         const isHelpOpen = gameHelp && !gameHelp.classList.contains('hidden');
