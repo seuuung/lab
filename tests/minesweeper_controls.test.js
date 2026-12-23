@@ -133,8 +133,10 @@ function createHarness(customGenerateBoard) {
         LineBasicMaterial: class { dispose() {} },
         CanvasTexture: class { dispose() {} },
         SpriteMaterial: class {
-            constructor({ map } = {}) {
+            constructor({ map, transparent = true, depthWrite = true } = {}) {
                 this.map = map;
+                this.transparent = transparent;
+                this.depthWrite = depthWrite;
                 this.opacity = 1;
                 this.color = new MockColor(0xffffff);
             }
@@ -473,14 +475,21 @@ test('탐색 모드 겹친 숫자 순환 선택 및 첫 닫힌 블록 뒤 숫자
     // 1회 → c1, 2회 → c2, 3회 → c1 (닫힌 블록 뒤 c3은 제외)
     h.tapCanvas(stackedHits);
     assert.equal(h.evalCtx('STATE.activeCell'), c1);
+    assert.equal(c1.sprite.material.depthWrite, false, '숫자 스프라이트는 depthWrite=false로 다른 숫자를 잘라먹지 않아야 함');
+    assert.equal(c2.sprite.material.depthWrite, false);
+    assert.equal(c1.sprite.renderOrder, 1, '선택된 숫자는 renderOrder=1로 흐려진 숫자 위에 그려져야 함');
+    assert.equal(c2.sprite.renderOrder, 0, '비선택 흐려진 숫자는 renderOrder=0이어야 함');
     h.tapCanvas(stackedHits);
     assert.equal(h.evalCtx('STATE.activeCell'), c2);
+    assert.equal(c2.sprite.renderOrder, 1);
+    assert.equal(c1.sprite.renderOrder, 0);
     h.tapCanvas(stackedHits);
     assert.equal(h.evalCtx('STATE.activeCell'), c1);
 
     // 단일 숫자만 있을 때 같은 숫자를 다시 탭하면 선택 해제
     h.tapCanvas([{ object: c1.sprite, distance: 2 }]);
     assert.equal(h.evalCtx('STATE.activeCell'), null);
+    assert.equal(c1.sprite.renderOrder, 0, '선택 해제 시 renderOrder는 0으로 복구되어야 함');
     assert.equal(h.elements['info-hud'].classList.contains('hidden'), true);
 });
 

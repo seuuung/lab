@@ -567,11 +567,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function focusNumbers(selected) {
+        const hasSelection = selected.length > 0;
         for (const cell of STATE.cells) {
             if (!cell.sprite) continue;
-            const dim = selected.length && !selected.includes(cell.sprite);
+            const isSelected = hasSelection && selected.includes(cell.sprite);
+            const dim = hasSelection && !isSelected;
             cell.sprite.material.opacity = dim ? 0.24 : 1;
-            cell.sprite.renderOrder = dim ? 0 : 1;
+            cell.sprite.renderOrder = isSelected ? 1 : 0;
         }
     }
 
@@ -841,7 +843,12 @@ document.addEventListener('DOMContentLoaded', () => {
         ctx.fillText(number.toString(), 64, 66);
 
         const texture = new THREE.CanvasTexture(canvas);
-        const spriteMat = new THREE.SpriteMaterial({ map: texture });
+        // 투명 여백이 Depth Buffer에 기록되어 뒤쪽(또는 선택 강조된) 숫자를 사각형으로 잘라먹지 않도록 depthWrite 비활성화
+        const spriteMat = new THREE.SpriteMaterial({
+            map: texture,
+            transparent: true,
+            depthWrite: false
+        });
         const sprite = new THREE.Sprite(spriteMat);
         sprite.scale.set(0.85, 0.85, 0.85); // 기본 크기 설정
         return sprite;
